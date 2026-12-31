@@ -1,0 +1,140 @@
+---
+title: "La simulation"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+s_eq <- simuler_urne(eq_avec, 10000, GRAINE); ic_eq <- wilson(sum(s_eq), 10000)
+s_rare <- simuler_urne(rare, 1000, GRAINE); ic_rare <- wilson(sum(s_rare), 1000)
+p_zero_rare <- (1 - exacte(rare))^1000
+couverture <- mean(sapply(1:2000, function(g) {
+  x <- sum(simuler_urne(eq_avec, 100, g)); w <- wilson(x, 100)
+  w[["inf"]] <= exacte(eq_avec) && exacte(eq_avec) <= w[["sup"]]
+}))
+```
+
+::: {.callout-tip title="Objectifs d'apprentissage"}
+À la fin de ce chapitre, vous serez capable :
+
+- d'expliquer ce qu'est une répétition, un succès et une fréquence simulée;
+- de lire le graphique de la fréquence cumulée;
+- d'interpréter l'intervalle de confiance de Wilson à 95 %;
+- de distinguer un événement rare, jamais observé, d'un événement impossible.
+:::
+
+::: {.callout-important title="Idée centrale"}
+Une simulation **estime** une probabilité par une fréquence. Cette fréquence fluctue d'une série de répétitions à l'autre et se rapproche en général de la probabilité exacte quand le nombre de répétitions augmente, sans jamais être garantie d'y arriver. L'intervalle de Wilson chiffre cette incertitude.
+:::
+
+## Répétitions et succès
+
+Une **répétition** est un échantillon complet de $n$ tirages, réalisé selon les réglages de la barre latérale. C'est un **succès** si la composition obtenue est exactement la composition visée, toutes les cibles atteintes simultanément, dans n'importe quel ordre. Après $B$ répétitions, la **fréquence simulée** est
+
+$$
+\hat p = \frac{\text{nombre de succès}}{B}.
+$$
+
+::: {.callout-note title="🖥️ Dans l'application"}
+Onglet **Simulation**. Choisissez le **Nombre de répétitions** (1 à 100 000) et la **Graine**, puis cliquez sur **Lancer la simulation**. Avant le premier clic, l'onglet invite à lancer la simulation. Le produit répétitions × tirages ne peut pas dépasser 5 000 000.
+:::
+
+Avec la situation « Deux couleurs équilibrées » (avec remise), 10 000 répétitions et la graine 42, on obtient `r fmt_entier(sum(s_eq))` succès : $\hat p$ = `r nb(mean(s_eq))`, pour une probabilité exacte de `r nb(exacte(eq_avec))` (@fig-app-sim). L'écart, `r nb(mean(s_eq) - exacte(eq_avec))`, est dû au hasard des tirages.
+
+![Simulation de la situation « Deux couleurs équilibrées », 10 000 répétitions](images/app-simulation.png){#fig-app-sim width="100%"}
+
+La graine permet de **reproduire** une simulation : avec les mêmes paramètres et la même graine, on obtient exactement le même résultat. Si l'on modifie l'urne, le nombre de répétitions ou la graine après la simulation, un avertissement demande de la relancer : les résultats affichés ne correspondent plus aux réglages.
+
+## La fréquence cumulée
+
+Le graphique montre la fréquence de succès calculée **depuis la première répétition** jusqu'à différents moments de la simulation. La ligne rouge en tirets est la probabilité exacte. Au début, avec peu de répétitions, la fréquence varie beaucoup; elle se stabilise ensuite, sans se rapprocher de la ligne à chaque étape.
+
+- Le champ **Une étape toutes les** règle l'espacement des points (100 par défaut); le dernier point est toujours ajouté. La fréquence reste cumulée depuis le début : ce n'est pas la fréquence propre à chaque bloc.
+- La case **Détailler le début (échelle logarithmique)** étire les premières étapes (@fig-app-log).
+
+Ces deux réglages changent la présentation, sans relancer ni modifier les tirages.
+
+![La même simulation avec l'échelle logarithmique](images/app-simulation-log.png){#fig-app-log width="100%"}
+
+@fig-trajectoires montre cinq trajectoires obtenues avec cinq graines différentes. Toutes se resserrent autour de la probabilité exacte, chacune à sa manière.
+
+```{r}
+#| label: fig-trajectoires
+#| fig-cap: "Fréquence cumulée de succès pour cinq graines (Deux couleurs équilibrées, avec remise). La ligne en tirets est la probabilité exacte."
+#| fig-height: 3.8
+traj <- do.call(rbind, lapply(1:5, function(g) {
+  s <- simuler_urne(eq_avec, 5000, g); e <- seq(25, 5000, by = 25)
+  data.frame(rep = e, freq = cumsum(s)[e] / e, graine = factor(g))
+}))
+ggplot(traj, aes(rep, freq, colour = graine)) +
+  geom_hline(yintercept = exacte(eq_avec), linetype = "dashed", colour = COUL_ROUGE) +
+  geom_line(linewidth = 0.6) +
+  scale_x_continuous(labels = fmt_entier) + scale_y_continuous(labels = virgule) +
+  labs(x = "Nombre de répétitions", y = "Fréquence cumulée", colour = "Graine")
+```
+
+## L'intervalle de confiance de Wilson
+
+L'application donne un **intervalle de confiance de Wilson à 95 %** pour la probabilité de succès [@wilson1927]. Il est calculé à partir du nombre de succès et du nombre de répétitions. Pour la simulation de @fig-app-sim, l'intervalle est [`r nb(ic_eq[["inf"]])` ; `r nb(ic_eq[["sup"]])`] : il contient la probabilité exacte.
+
+Que veut dire « à 95 % »? Si l'on répétait la simulation un grand nombre de fois avec des graines différentes, environ 95 % des intervalles ainsi obtenus contiendraient la vraie probabilité. Par exemple, sur 2 000 simulations de 100 répétitions chacune, `r pct(couverture)` des intervalles de Wilson contiennent la valeur `r nb(exacte(eq_avec))`. La couverture n'est pas exactement de 95 % dans tous les cas, notamment pour les petits nombres de répétitions ou les probabilités proches de 0 ou de 1. L'intervalle de Wilson s'y comporte toutefois bien mieux que l'intervalle usuel $\hat p \pm 1{,}96\sqrt{\hat p(1-\hat p)/B}$ [@brown2001].
+
+L'intervalle décrit l'incertitude de **l'estimation finale**. Ce n'est pas une bande autour de la courbe de convergence.
+
+## Rare ou impossible?
+
+Chargez la situation **Événement rare** : 1 blanche et 19 noires, cibles 4 et 6, avec remise. La probabilité exacte est positive, mais petite : `r nb(exacte(rare))`. Avec 1 000 répétitions et la graine 42, on n'observe **aucun** succès (@fig-app-rare).
+
+![Événement rare : aucun succès en 1 000 répétitions](images/app-simulation-rare.png){#fig-app-rare width="100%"}
+
+Ce n'est pas surprenant : la probabilité de n'observer aucun succès en 1 000 répétitions vaut $(1 - p)^{1\,000}$ ≈ `r nb(p_zero_rare, 3)`. Même avec zéro succès, l'intervalle de Wilson a une borne supérieure positive, [0 ; `r nb(ic_rare[["sup"]])`] : **l'absence de succès ne prouve pas l'impossibilité**.
+
+La situation **Couleur absente** est différente : la cible demande une bille qui n'existe pas. La probabilité exacte est nulle, et l'application l'indique sans afficher d'intervalle, puisqu'il n'y a rien à estimer (@fig-app-absente-sim).
+
+![Couleur absente : la composition est impossible](images/app-simulation-absente.png){#fig-app-absente-sim width="90%"}
+
+::: {.callout-warning title="Erreurs fréquentes"}
+- Attendre que la fréquence simulée égale exactement la probabilité.
+- Conclure qu'un événement est impossible parce qu'il n'a jamais été observé.
+- Lire l'intervalle de Wilson comme une bande autour de la courbe.
+- Oublier de relancer la simulation après avoir changé l'urne.
+:::
+
+## Laboratoire
+
+1. **(App)** Avec « Deux couleurs équilibrées », simulez 10 000 répétitions avec les graines 1, 2 et 3. Les fréquences sont-elles toutes dans l'intervalle de Wilson de la graine 42?
+2. **(App)** Passez à 100 répétitions, puis à 100 000. Comment la largeur de l'intervalle change-t-elle?
+3. **(Calcul)** Dans la situation « Événement rare », quelle est la probabilité d'observer au moins un succès en 10 000 répétitions?
+4. **(Réflexion)** On simule 100 répétitions et on obtient 30 succès. La probabilité exacte vaut 0,246. Faut-il en conclure que la simulation est fausse?
+
+::: {.callout-tip collapse="true" title="Réponses du laboratoire"}
+1. Pas forcément. Chaque simulation a sa propre fréquence et son propre intervalle. L'intervalle d'une simulation ne prédit pas la fréquence d'une autre.
+2. La largeur est à peu près divisée par $\sqrt{10}$ ≈ 3,2 quand le nombre de répétitions est multiplié par 10 : de l'ordre de 0,17 pour 100 répétitions, 0,017 pour 10 000, 0,005 pour 100 000.
+3. $1 - (1 - `r nbm(exacte(rare))`)^{10\,000} ≈ `r nbm(1 - (1 - exacte(rare))^10000, 4)`$.
+4. Non. Avec 100 répétitions, l'intervalle de Wilson autour de 0,30 va d'environ 0,22 à 0,40 et contient 0,246. L'écart est compatible avec le hasard.
+:::
+
+::: {.callout-important title="À retenir"}
+- Une répétition est un échantillon complet; un succès, la composition visée exactement.
+- La fréquence simulée estime la probabilité exacte; elle fluctue et se stabilise avec le nombre de répétitions.
+- L'intervalle de Wilson à 95 % chiffre l'incertitude de l'estimation; il garde une borne supérieure positive même sans aucun succès.
+- Rare n'est pas impossible : seule une composition impossible a une probabilité nulle.
+:::
+
+## Quiz
+
+1. Une répétition est :
+   a) un tirage; b) un échantillon complet de $n$ tirages; c) une graine.
+2. Avec la même graine et les mêmes paramètres, deux simulations donnent :
+   a) le même résultat; b) des résultats différents.
+3. Aucun succès en 1 000 répétitions signifie :
+   a) que l'événement est impossible; b) que sa probabilité est probablement petite; c) que la simulation a échoué.
+4. Quand le nombre de répétitions est multiplié par 100, la largeur de l'intervalle de Wilson est environ :
+   a) divisée par 100; b) divisée par 10; c) inchangée.
+
+::: {.callout-tip collapse="true" title="Réponses du quiz"}
+1. **b.**
+2. **a.**
+3. **b.**
+4. **b.** Elle varie comme $1/\sqrt{B}$.
+:::

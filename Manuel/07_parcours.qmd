@@ -1,0 +1,95 @@
+---
+title: "Parcours de découverte"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+k10 <- 0:10; pa <- marginale(c(10, 10), 1, 10, "avec"); ps <- marginale(c(10, 10), 1, 10, "sans")
+```
+
+::: {.callout-tip title="Objectifs d'apprentissage"}
+À la fin de ce chapitre, vous serez capable d'enchaîner des explorations courtes qui mobilisent tous les onglets, et d'annoncer à l'avance le résultat attendu de chacune.
+:::
+
+::: {.callout-important title="Idée centrale"}
+Chaque parcours ne change qu'un élément à la fois : la remise, le nombre de couleurs, l'événement étudié ou le nombre de tirages. On peut ainsi attribuer chaque changement observé à sa cause.
+:::
+
+## 1. Deux couleurs, avec remise
+
+Chargez **Deux couleurs équilibrées** (10 blanches, 10 noires, cibles 5 et 5, avec remise). Dans **Calculs › Composition exacte**, la probabilité vaut $\binom{10}{5}/2^{10}$ = `r nb(exacte(eq_avec))`. Dans **Simulation**, lancez 10 000 répétitions, puis changez la graine et comparez les fréquences.
+
+**À observer** : la fréquence change d'une graine à l'autre, mais l'intervalle de Wilson contient presque toujours la probabilité exacte.
+
+## 2. Retirer la remise
+
+Gardez les mêmes effectifs et cibles, mais sélectionnez **Sans remise**. La probabilité devient $\binom{10}{5}^2/\binom{20}{10}$ = `r nb(exacte(eq_sans))`.
+
+**À observer** : la composition équilibrée devient plus probable. Sans remise, chaque blanche tirée rend la suivante un peu moins probable, et l'urne corrige d'elle-même les écarts.
+
+## 3. Trois couleurs
+
+Chargez **Trois couleurs** (4, 3, 3; cibles 1, 1, 1; sans remise). La probabilité conjointe vaut 36/120 = `r nb(exacte(trois_sans))`; avec remise, $6 \times 0{,}4 \times 0{,}3 \times 0{,}3$ = `r nb(exacte(trois_avec))`.
+
+**À observer** : le point rouge du graphique est marginal (une blanche, quelles que soient les deux autres billes) et vaut 0,5, plus que la probabilité de la composition complète.
+
+## 4. Impossible et rare
+
+Chargez **Couleur absente** : la probabilité est nulle, avec la raison affichée. Chargez ensuite **Événement rare** et simulez 1 000 répétitions.
+
+**À observer** : zéro succès est fréquent (environ 38 % des graines), alors que la probabilité est positive. L'intervalle de Wilson garde une borne supérieure positive.
+
+## 5. Exactement, au plus, au moins
+
+Revenez à **Deux couleurs équilibrées**, avec remise. Dans **Probabilités cumulées**, choisissez la couleur blanche et le seuil 5. Comparez :
+
+- « exactement 5 » (`r nb(pa[6])`), « au plus 5 » (`r nb(sum(pa[k10 <= 5]))`) et « au moins 5 » (`r nb(sum(pa[k10 >= 5]))`);
+- « au plus 4 » et « au moins 5 », qui totalisent 1;
+- « moins de 5 » et « au plus 4 », qui sont égaux;
+- l'intervalle de 4 à 6, dont les trois barres orange totalisent `r nb(sum(pa[k10 >= 4 & k10 <= 6]))`.
+
+Refaites la comparaison sans remise.
+
+**À observer** : « au plus 5 » et « au moins 5 » se recoupent en $X = 5$; sans remise, les barres extrêmes rapetissent.
+
+## 6. Comparer les distributions
+
+Dans **Comparer les tirages**, avec la couleur blanche, comparez 2, 10 puis 20 tirages.
+
+**À observer** : l'espérance est la même dans les deux modes. La variance sans remise est multipliée par 18/19, puis 10/19, puis 0 : avec 20 tirages, on vide l'urne et l'on obtient forcément 10 blanches.
+
+## 7. Une probabilité conditionnelle
+
+Chargez **Trois couleurs** et ouvrez **Tirages successifs › Probabilité conditionnelle**, avec $A$ = blanche et $B$ = noire.
+
+- Dans le bloc 1, suivez la ligne blanche : 4 devient 3, le total 10 devient 9, et $P(\text{noire} \mid \text{blanche}) = 3/9$.
+- Dans l'arbre, multipliez les deux branches du chemin orange : $0{,}4 \times 0{,}333 = 0{,}133$.
+- Dans le tableau conjoint, retrouvez 12/90, puis additionnez la colonne noire : 27/90 = 0,3, la proportion initiale des noires.
+- Passez **avec remise** : les colonnes du bloc 1 ne changent plus, et chaque case du tableau conjoint devient le produit de ses marges.
+
+**À observer** : sans remise, le deuxième tirage dépend du premier; avec remise, il en est indépendant.
+
+## 8. Bayes
+
+Toujours avec **Trois couleurs** sans remise et $B$ = noire, lisez le bloc 4. Comparez la colonne a priori (0,4; 0,3; 0,3) et la colonne a posteriori (12/27; 6/27; 9/27).
+
+**À observer** : savoir que la deuxième bille est noire rend un premier tirage noir moins probable. Avec remise, les deux colonnes sont identiques.
+
+## 9. Voir l'effet de la remise pas à pas
+
+Chargez **Deux couleurs équilibrées**, sélectionnez **Sans remise** et ouvrez **Tirages pas à pas**. Cliquez sur **Commencer**, puis révélez trois tirages. Observez le tableau « Avant le tirage 4 » et l'historique. Recommencez **avec remise**.
+
+**À observer** :
+
+- sans remise, la ligne verte perd une bille à chaque tirage et toutes les probabilités changent;
+- avec remise, rien ne change;
+- dans les deux cas, la dernière colonne de l'historique est le produit des probabilités.
+
+Cliquez enfin sur **Tout révéler** et comparez la probabilité de la séquence à celle de sa composition.
+
+## 10. Sept couleurs
+
+Choisissez 7 couleurs, donnez des effectifs à toutes les lignes, puis revenez à 2 couleurs : les lignes masquées sont exclues des calculs. Repassez à 7 : leurs valeurs réapparaissent.
+
+**À observer** : les listes de couleurs des autres onglets suivent le nombre de couleurs affichées.

@@ -1,0 +1,64 @@
+# Préface {.unnumbered}
+
+**Application** : [shiny.dcstats.org/SimUrn](https://shiny.dcstats.org/SimUrn/){target="_blank"}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+L'application **Probabilités discrètes — explorer une urne** permet d'étudier les probabilités en tirant des billes de couleur dans une urne. On décrit le contenu de l'urne, la composition recherchée et la règle de tirage (avec ou sans remise). L'application calcule alors la probabilité exacte, décompose les tirages successifs, puis compare la théorie à une simulation.
+
+L'urne est un modèle très simple, mais il réunit plusieurs notions fondamentales :
+
+- les **lois discrètes** usuelles : binomiale, hypergéométrique, multinomiale et hypergéométrique multivariée;
+- la différence entre une **séquence ordonnée** et une **composition** sans ordre imposé;
+- la **probabilité conditionnelle**, la **formule des probabilités totales** et la **formule de Bayes**;
+- l'**indépendance** des tirages avec remise, et sa disparition sans remise;
+- la **simulation** comme estimation d'une probabilité, avec son incertitude.
+
+::: {.callout-important title="Idée centrale"}
+Retirer ou non la bille tirée change tout le reste. Avec remise, les tirages sont indépendants et les probabilités ne bougent pas. Sans remise, chaque tirage modifie l'urne, donc les probabilités des tirages suivants. Les tableaux de l'application montrent ce changement pas à pas.
+:::
+
+## Organisation de l'application et du manuel
+
+L'application comporte une barre latérale, qui décrit l'urne et l'expérience, et quatre onglets. Le manuel suit cet ordre (@tbl-plan).
+
+| Chapitre | Onglet › sous-onglet | Question traitée |
+|:--|:--|:--|
+| 1. L'urne et l'expérience | Barre latérale, Introduction | Comment décrire une urne, une cible et une règle de tirage? |
+| 2. La composition exacte | Calculs › Composition exacte | Quelle est la probabilité d'obtenir exactement la composition visée? |
+| 3. Une couleur à la fois | Calculs › Probabilités cumulées, Comparer les tirages | Comment se distribue le nombre de billes d'une couleur? Que change la remise? |
+| 4. Deux tirages successifs | Tirages successifs › Probabilité conditionnelle | Comment se calculent P(B \| A), les probabilités totales et Bayes? |
+| 5. Les tirages pas à pas | Tirages successifs › Tirages pas à pas | Comment évoluent l'urne et les probabilités d'un tirage à l'autre? |
+| 6. La simulation | Simulation | Que vaut une fréquence observée comme estimation d'une probabilité? |
+| 7. Parcours de découverte | Toute l'application | Comment enchaîner les explorations en classe? |
+
+: Correspondance entre les chapitres et l'application {#tbl-plan}
+
+Un glossaire et une courte bibliographie complètent le manuel.
+
+## Comment lire chaque chapitre
+
+Chaque chapitre comprend :
+
+- un encadré **Objectifs d'apprentissage** et un encadré **Idée centrale**;
+- des tableaux et des figures produits avec le moteur de calcul de l'application, et des captures d'écran;
+- des encadrés **Dans l'application**, qui donnent le chemin exact des onglets et des contrôles;
+- un **Laboratoire** d'exercices, dont les réponses sont repliées, et un **quiz** final.
+
+Les exercices sont étiquetés **(App)** lorsqu'ils se font dans l'application, **(Calcul)** lorsqu'ils demandent un calcul à la main, et **(Réflexion)** lorsqu'ils portent sur le raisonnement.
+
+## Les urnes « fil rouge »
+
+Deux urnes servent d'exemples tout au long du manuel. Elles correspondent à deux **situations prêtes à explorer** de la barre latérale.
+
+- **Deux couleurs équilibrées** : 10 billes blanches et 10 noires, cibles 5 et 5, donc 10 tirages. La probabilité d'obtenir exactement 5 blanches et 5 noires vaut `r nb(exacte(eq_avec))` avec remise et `r nb(exacte(eq_sans))` sans remise.
+- **Trois couleurs** : 4 blanches, 3 noires et 3 bleues, cibles 1, 1 et 1, donc 3 tirages. La probabilité d'obtenir une bille de chaque couleur vaut `r nb(exacte(trois_avec))` avec remise et `r nb(exacte(trois_sans))` sans remise.
+
+Pour les tirages pas à pas, la graine 42 est utilisée. Tous les nombres du manuel sont calculés par le moteur de l'application et correspondent donc exactement à ce que l'on voit à l'écran avec les mêmes réglages.
+
+::: {.callout-note title="Conventions"}
+Les nombres sont écrits avec la virgule décimale, comme dans l'application, qui affiche six chiffres significatifs. Les très petites probabilités sont écrites en notation scientifique (par exemple 1,00 × 10⁻⁶) pour ne pas être confondues avec une probabilité nulle. Une séquence comme « blanche puis noire » respecte l'ordre des tirages; une composition comme « une blanche et une noire » ne l'impose pas.
+:::

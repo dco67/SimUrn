@@ -1,0 +1,75 @@
+project:
+  type: book
+  output-dir: _book
+
+book:
+  sidebar:
+    header: "[🖥️ Ouvrir l’application](https://shiny.dcstats.org/SimUrn/){.lien-app target=\"_blank\" style=\"display: inline-block; font-size: 1.05rem; font-weight: 600; line-height: 1.4; padding: .45rem .8rem; border-radius: .4rem; background: #0a58ca; color: #fff; text-decoration: none;\"}"
+  title: "Explorer les probabilités avec une urne"
+  subtitle: "Guide de l’application pédagogique"
+  author: "Daniel Coulombe"
+  date: "2026-10-29"
+  date-format: "MMMM YYYY"
+  chapters:
+    - index.qmd
+    - 01_urne.qmd
+    - 02_composition.qmd
+    - 03_une_couleur.qmd
+    - 04_conditionnelle.qmd
+    - 05_pas_a_pas.qmd
+    - 06_simulation.qmd
+    - 07_parcours.qmd
+  appendices:
+    - glossaire.qmd
+    - references.qmd
+  downloads:
+    - pdf
+    - epub
+
+bibliography: references.bib
+lang: fr
+
+crossref:
+  fig-title: "Figure"
+  tbl-title: "Tableau"
+  fig-prefix: "Figure"
+  tbl-prefix: "Tableau"
+
+filters:
+  - outils/emoji-pdf.lua
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: right
+    toc-title: "Table des matières"
+    number-sections: true
+    smooth-scroll: true
+    link-external-newwindow: true
+
+  pdf:
+    documentclass: scrreprt
+    pdf-engine: lualatex
+    toc: true
+    toc-title: "Table des matières"
+    number-sections: true
+    include-in-header: preamble.tex
+    fig-pos: "H"
+    geometry:
+      - top=25mm
+      - bottom=25mm
+      - left=28mm
+      - right=28mm
+
+  epub:
+    number-sections: true
+    toc: true
+    toc-depth: 2
+    toc-title: "Table des matières"
+
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: auto

@@ -1,0 +1,137 @@
+---
+title: "L'urne et l'expérience"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+::: {.callout-tip title="Objectifs d'apprentissage"}
+À la fin de ce chapitre, vous serez capable :
+
+- de décrire une urne par ses effectifs, et une expérience par ses cibles et sa règle de tirage;
+- d'expliquer pourquoi la somme des cibles fixe le nombre de tirages;
+- de distinguer tirage avec remise et tirage sans remise;
+- de reconnaître une composition impossible.
+:::
+
+::: {.callout-important title="Idée centrale"}
+Une expérience est un **échantillon complet** de $n$ tirages. Les **effectifs** disent ce que contient l'urne; les **cibles** disent ce que l'on espère obtenir, sans imposer d'ordre. La **règle de tirage** dit si la bille est replacée ou non. Ces trois éléments suffisent à déterminer toutes les probabilités.
+:::
+
+## La barre latérale
+
+Toute l'expérience se décrit dans la barre latérale (@fig-app-barre). Elle comprend :
+
+- une liste **Situation prête à explorer** et le bouton **Charger la situation**;
+- le champ **Nombre de couleurs** (de 2 à 7);
+- un tableau à trois colonnes : la **Couleur**, son **Effectif** (nombre de billes dans l'urne) et sa **Cible** (nombre de billes de cette couleur que l'on veut obtenir);
+- le choix **Tirage** : **Avec remise** ou **Sans remise**.
+
+![La barre latérale avec la situation « Deux couleurs équilibrées »](images/app-barre.png){#fig-app-barre width="40%"}
+
+### Effectifs et cibles
+
+Notons $M_i$ l'effectif de la couleur $i$ et $N = \sum_i M_i$ le nombre total de billes. Les cibles $x_i$ décrivent le résultat recherché. Leur somme
+
+$$
+n = \sum_i x_i
+$$
+
+est le **nombre de tirages** de l'expérience. Avec la situation « Deux couleurs équilibrées », $M_1 = M_2 = 10$, $N = 20$, et les cibles $x_1 = x_2 = 5$ donnent $n = 10$ tirages. Demander « 5 blanches et 5 noires », c'est donc demander : *en tirant 10 billes, obtient-on exactement 5 blanches et 5 noires, dans n'importe quel ordre?*
+
+Les cibles ne disent rien de l'ordre. Elles ne forcent pas non plus les tirages : dans les **Tirages pas à pas** et la **Simulation**, les couleurs sortent au hasard, et la cible sert seulement à vérifier si la composition obtenue est celle que l'on visait.
+
+### Avec ou sans remise
+
+- **Avec remise**, la bille tirée est replacée avant le tirage suivant. L'urne ne change jamais : chaque tirage donne la couleur $i$ avec la même probabilité $p_i = M_i/N$, et les tirages sont **indépendants**.
+- **Sans remise**, la bille tirée reste hors de l'urne. Après chaque tirage, l'effectif de la couleur obtenue et le total diminuent de 1 : les probabilités changent, et les tirages ne sont plus indépendants. On ne peut pas tirer plus de billes que l'urne n'en contient : $n \le N$.
+
+Le chapitre 4 montre, sur deux tirages, comment ce simple fait produit la probabilité conditionnelle; le chapitre 5 le montre tirage après tirage.
+
+## Le nombre de couleurs
+
+Le champ **Nombre de couleurs** affiche de 2 à 7 lignes dans le tableau. Seules les lignes affichées entrent dans les calculs. Une couleur affichée peut avoir un effectif nul : elle est alors absente de l'urne. Si l'on réduit le nombre de couleurs, les lignes masquées sont exclues des calculs, mais leurs valeurs sont conservées pendant la session; elles réapparaissent si l'on augmente de nouveau le nombre de couleurs. Les listes de couleurs des autres onglets suivent les lignes affichées.
+
+## Les situations prêtes à explorer
+
+La liste **Situation prête à explorer** propose quatre urnes. Le bouton **Charger la situation** remplace le nombre de couleurs, les effectifs, les cibles et la règle de tirage; les autres réglages (graines, nombre de répétitions) ne changent pas.
+
+| Situation | Effectifs | Cibles | Tirage | Probabilité de la composition |
+|:--|:--|:--|:--|:-:|
+| Deux couleurs équilibrées | 10 blanches, 10 noires | 5, 5 | avec remise | `r nb(exacte(eq_avec))` |
+| Trois couleurs | 4 blanches, 3 noires, 3 bleues | 1, 1, 1 | sans remise | `r nb(exacte(trois_sans))` |
+| Événement rare | 1 blanche, 19 noires | 4, 6 | avec remise | `r nb(exacte(rare))` |
+| Couleur absente | 10 blanches, 0 noire | 4, 1 | avec remise | 0 |
+
+: Les situations prêtes à explorer {#tbl-situations}
+
+::: {.callout-note title="🖥️ Dans l'application"}
+Les situations ne se chargent qu'au clic sur **Charger la situation**. Choisir une situation dans la liste sans cliquer ne change rien. Vous pouvez ensuite modifier librement les cases du tableau : « Configuration libre » ne fait que laisser les valeurs actuelles.
+:::
+
+## Compositions impossibles et cas limites
+
+Une composition est **impossible**, et sa probabilité vaut 0, dans deux cas :
+
+1. une couleur **absente** de l'urne ($M_i = 0$) a une cible positive : on ne peut pas tirer une bille qui n'existe pas (situation « Couleur absente »);
+2. **sans remise**, une cible dépasse l'effectif de sa couleur ($x_i > M_i$) : on ne peut pas tirer plus de billes d'une couleur qu'il n'y en a.
+
+Avec remise, le second cas n'existe pas : une urne contenant 1 blanche peut donner 4 blanches en 10 tirages, puisque la bille est replacée à chaque fois. C'est la situation « Événement rare », dont la probabilité est faible, mais positive.
+
+Une urne qui ne contient qu'une seule couleur est un **cas dégénéré** : si la composition demandée ne comporte que cette couleur, elle est certaine.
+
+L'application vérifie aussi que les effectifs et les cibles sont des entiers positifs ou nuls, que l'urne contient au moins une bille et qu'il y a au moins un tirage. Les limites pratiques sont les suivantes :
+
+- au plus 7 couleurs et 1 000 000 de billes;
+- au plus 100 000 tirages par échantillon, et 5 000 pour les graphiques de distribution;
+- au plus 100 tirages pour les tirages pas à pas;
+- au plus 100 000 répétitions de simulation, avec un produit répétitions × tirages d'au plus 5 000 000.
+
+Un message explique la correction à faire lorsqu'une limite est dépassée.
+
+## L'onglet Introduction
+
+L'onglet **Introduction** comporte deux sous-onglets. **Objectif et utilisation** résume la situation actuelle (nombre de tirages, règle, taille de l'urne et loi utilisée). **Théorie** rappelle les quatre lois de l'urne, leurs espérances et variances, et le lien entre la probabilité d'une séquence et celle d'une composition, présenté au chapitre 5 (@fig-app-theorie).
+
+![Le sous-onglet Théorie de l'onglet Introduction](images/app-theorie.png){#fig-app-theorie width="100%"}
+
+::: {.callout-warning title="Erreurs fréquentes"}
+- Saisir le nombre de tirages quelque part : il n'y a pas de tel champ, c'est la somme des cibles.
+- Croire que les cibles imposent les couleurs tirées : elles décrivent seulement le résultat dont on calcule la probabilité.
+- Oublier de cliquer sur **Charger la situation** après avoir choisi une situation dans la liste.
+- Penser qu'une cible supérieure à l'effectif est toujours impossible : elle ne l'est que sans remise.
+:::
+
+## Laboratoire
+
+1. **(App)** Chargez « Deux couleurs équilibrées ». Combien de tirages comporte l'expérience? Que devient ce nombre si vous passez la cible des blanches à 6?
+2. **(App)** Toujours avec cette urne, sélectionnez **Sans remise** et donnez la cible 15 aux blanches. Que se passe-t-il, et pourquoi?
+3. **(App)** Passez à 4 couleurs, donnez 5 billes à la couleur rouge, puis revenez à 2 couleurs. La rouge entre-t-elle encore dans les calculs? Que se passe-t-il quand vous revenez à 4 couleurs?
+4. **(Réflexion)** Avec remise, une urne de 1 blanche et 19 noires peut-elle donner 10 blanches en 10 tirages? Et sans remise?
+
+::: {.callout-tip collapse="true" title="Réponses du laboratoire"}
+1. 10 tirages (5 + 5). Avec une cible de 6 blanches, l'expérience comporte 11 tirages.
+2. Le nombre de tirages devient 20, ce qui reste possible (20 billes dans l'urne), mais la composition est impossible : sans remise, on ne peut pas tirer 15 blanches s'il n'y en a que 10. La probabilité affichée est 0, avec le message « Sans remise, une cible dépasse l'effectif disponible de sa couleur ».
+3. Non : une ligne masquée n'entre pas dans les calculs. En revenant à 4 couleurs, la ligne rouge réapparaît avec ses 5 billes, qui entrent de nouveau dans les calculs.
+4. Avec remise, oui : c'est possible, mais très improbable ($0{,}05^{10} \approx 9{,}8 \times 10^{-14}$). Sans remise, non : il n'y a qu'une bille blanche.
+:::
+
+## Quiz
+
+1. Avec les cibles 3, 2 et 0, l'expérience comporte :
+   a) 3 tirages; b) 5 tirages; c) autant de tirages que de billes dans l'urne.
+2. Avec remise, après avoir tiré une bille noire, la probabilité de tirer une noire au tirage suivant :
+   a) diminue; b) ne change pas; c) augmente.
+3. Laquelle de ces compositions est impossible avec remise?
+   a) une cible de 4 pour une couleur de 1 bille; b) une cible de 1 pour une couleur absente; c) une cible de 0 pour une couleur absente.
+4. Les cibles imposent-elles l'ordre des tirages?
+   a) oui; b) non.
+
+::: {.callout-tip collapse="true" title="Réponses du quiz"}
+1. **b.**
+2. **b.** L'urne est inchangée.
+3. **b.** Une couleur absente ne peut pas être tirée.
+4. **b.** Une cible décrit une composition, sans ordre imposé.
+:::

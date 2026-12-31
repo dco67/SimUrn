@@ -1,0 +1,179 @@
+---
+title: "Une couleur à la fois"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+k10 <- 0:10
+pa <- marginale(c(10, 10), 1, 10, "avec")
+ps <- marginale(c(10, 10), 1, 10, "sans")
+P <- function(p, cond) sum(p[cond])
+ma10 <- moments_marginale(c(10, 10), 1, 10, "avec"); ms10 <- moments_marginale(c(10, 10), 1, 10, "sans")
+ms2  <- moments_marginale(c(10, 10), 1, 2, "sans");  ma2  <- moments_marginale(c(10, 10), 1, 2, "avec")
+```
+
+::: {.callout-tip title="Objectifs d'apprentissage"}
+À la fin de ce chapitre, vous serez capable :
+
+- de traduire « exactement », « au plus », « au moins », « moins de », « plus de » et « entre » en inégalités sur $X$;
+- de calculer une probabilité cumulée comme une somme de probabilités ponctuelles;
+- de reconnaître des événements complémentaires, et des événements qui se recoupent;
+- d'expliquer pourquoi l'espérance est la même avec et sans remise, mais pas la variance.
+:::
+
+::: {.callout-important title="Idée centrale"}
+En ne suivant qu'une couleur, on passe d'une composition complète à une **variable aléatoire** $X$ : le nombre de billes de cette couleur. Avec remise, $X$ suit une loi binomiale; sans remise, une loi hypergéométrique. Les deux ont la même moyenne $np$, mais la seconde est moins dispersée, d'autant plus que l'échantillon est une grande part de l'urne.
+:::
+
+## Probabilités cumulées
+
+Le sous-onglet **Probabilités cumulées** étudie une seule couleur, sans rien imposer aux autres. Le nombre de tirages reste la somme des cibles.
+
+::: {.callout-note title="🖥️ Dans l'application"}
+Onglet **Calculs** › sous-onglet **Probabilités cumulées**. Choisissez :
+
+- la **Couleur étudiée**;
+- l'**Événement** : Exactement, Au plus, Au moins, Moins de, Plus de, ou Entre deux valeurs (incluses);
+- le **Nombre de billes** (la borne inférieure, pour un intervalle).
+
+Pour un intervalle, un champ **Borne supérieure (incluse)** apparaît.
+:::
+
+### Traduire les mots en inégalités
+
+| Événement | Inégalité | Seuil inclus? |
+|:--|:-:|:-:|
+| Exactement $x$ | $X = x$ | oui |
+| Au plus $x$ | $X \le x$ | oui |
+| Au moins $x$ | $X \ge x$ | oui |
+| Moins de $x$ | $X < x$ | non |
+| Plus de $x$ | $X > x$ | non |
+| Entre $a$ et $b$ | $a \le X \le b$ | les deux bornes |
+
+: Les six événements proposés {#tbl-evenements}
+
+Comme $X$ est un nombre **entier** de billes, « moins de 5 » et « au plus 4 » désignent le même événement, de même que « plus de 5 » et « au moins 6 ».
+
+### Une somme de barres
+
+La probabilité d'un tel événement est la **somme** des probabilités des valeurs qu'il contient. L'application affiche la formule avec la somme, les valeurs retenues, la loi marginale, ainsi que l'espérance et l'écart-type de $X$. Dans le graphique, les barres **orange** sont les valeurs retenues : leur hauteur totale est la probabilité affichée (@fig-app-auplus).
+
+![Probabilités cumulées : X ≤ 4 pour les blanches, 10 tirages avec remise](images/app-cumul-auplus4.png){#fig-app-auplus width="100%"}
+
+Avec l'urne « Deux couleurs équilibrées » et 10 tirages avec remise, $X$ suit une loi binomiale de paramètres $n = 10$ et $p = 0{,}5$ (@tbl-binom).
+
+```{r}
+#| label: tbl-binom
+#| tbl-cap: "Distribution du nombre de blanches en 10 tirages (10 blanches, 10 noires)"
+knitr::kable(data.frame(x = k10, `Avec remise` = fmt_v(pa), `Sans remise` = fmt_v(ps), check.names = FALSE),
+             align = "crr")
+```
+
+On en tire, avec remise :
+
+- $P(X = 5)$ = `r nb(pa[6])`;
+- $P(X \le 4)$ = `r nb(P(pa, k10 <= 4))` et $P(X \ge 5)$ = `r nb(P(pa, k10 >= 5))`. Ces deux événements sont **complémentaires** : chaque valeur de $X$ appartient à l'un ou à l'autre, et leurs probabilités totalisent 1;
+- $P(X \le 5)$ = `r nb(P(pa, k10 <= 5))` et $P(X \ge 5)$ = `r nb(P(pa, k10 >= 5))`. Ces deux événements **se recoupent** en $X = 5$ : leur somme vaut $1 + P(X = 5)$ = `r nb(1 + pa[6])`, et non 1;
+- $P(4 \le X \le 6)$ = `r nb(P(pa, k10 >= 4 & k10 <= 6))`, la somme des trois barres orange de @fig-app-entre.
+
+![L'événement 4 ≤ X ≤ 6 : trois barres orange](images/app-cumul-entre.png){#fig-app-entre width="100%"}
+
+Deux cas particuliers méritent attention. Un seuil supérieur au nombre de tirages est admis : « au plus 15 » en 10 tirages est certain, « au moins 15 » impossible. Si l'événement ne contient aucune valeur possible, la somme est vide et la probabilité vaut 0. Enfin, si la borne supérieure d'un intervalle est inférieure à la borne inférieure, l'application demande une correction.
+
+## Comparer avec et sans remise
+
+Le sous-onglet **Comparer les tirages** superpose les deux distributions possibles du nombre de billes d'une couleur, pour la **même urne** et le **même nombre de tirages** : la loi binomiale (avec remise) et la loi hypergéométrique (sans remise).
+
+::: {.callout-note title="🖥️ Dans l'application"}
+Onglet **Calculs** › sous-onglet **Comparer les tirages**. Choisissez la **Couleur étudiée** et le **Nombre de tirages**. Ce nombre est propre à la comparaison : il ne modifie pas les cibles de la barre latérale. Il ne peut pas dépasser la taille de l'urne, puisque la comparaison inclut le tirage sans remise.
+:::
+
+![Comparer les tirages : blanches, 10 tirages dans l'urne 10–10](images/app-comparer-10.png){#fig-app-comparer-10 width="100%"}
+
+### Même espérance, variances différentes
+
+Notons $p = M/N$ la proportion initiale de la couleur. Dans les deux cas, l'espérance vaut $E(X) = np$. La variance, elle, diffère :
+
+$$
+\text{avec remise : } \operatorname{Var}(X) = np(1-p);
+\qquad
+\text{sans remise : } \operatorname{Var}(X) = np(1-p)\,\frac{N - n}{N - 1}.
+$$
+
+Le facteur $(N - n)/(N - 1)$, appelé **facteur de correction pour population finie**, est inférieur à 1 dès que $n > 1$ : sans remise, $X$ est moins dispersé. Il est d'autant plus petit que l'échantillon représente une grande part de l'urne (@tbl-variances).
+
+| Tirages $n$ | $E(X)$ | Variance avec remise | Variance sans remise | Facteur $(N-n)/(N-1)$ |
+|:-:|:-:|:-:|:-:|:-:|
+| 2 | `r nb(ma2$esperance)` | `r nb(ma2$variance, 4)` | `r nb(ms2$variance, 4)` | 18/19 |
+| 10 | `r nb(ma10$esperance)` | `r nb(ma10$variance, 4)` | `r nb(ms10$variance, 4)` | 10/19 |
+| 20 | 10 | 5 | 0 | 0/19 |
+
+: Espérance et variance du nombre de blanches dans l'urne 10–10 {#tbl-variances}
+
+Avec $n = 20$, on vide l'urne : on obtient forcément les 10 blanches, et la variance sans remise est nulle (@fig-app-comparer-20).
+
+![Avec 20 tirages, la distribution sans remise est concentrée sur X = 10](images/app-comparer-20.png){#fig-app-comparer-20 width="100%"}
+
+À l'inverse, lorsque l'urne est très grande par rapport à $n$, le facteur est proche de 1 et les deux lois se confondent : tirer sans remise quelques billes dans une urne d'un million change à peine les proportions.
+
+```{r}
+#| label: fig-compare-r
+#| fig-cap: "Distribution du nombre de blanches en 10 tirages dans l'urne 10–10. Sans remise, les valeurs extrêmes sont moins probables et la valeur centrale l'est davantage."
+#| fig-height: 3.6
+d <- rbind(data.frame(x = k10, p = pa, mode = "Avec remise (binomiale)"),
+           data.frame(x = k10, p = ps, mode = "Sans remise (hypergéométrique)"))
+ggplot(d, aes(x, p, fill = mode)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+  scale_fill_manual(values = c(COUL_BLEU, COUL_ROUGE)) +
+  axes_fr() + scale_x_continuous(breaks = 0:10) +
+  labs(x = "Nombre de blanches", y = "Probabilité", fill = NULL) + theme(legend.position = "bottom")
+```
+
+::: {.callout-warning title="Erreurs fréquentes"}
+- Confondre « moins de 5 » ($X < 5$) et « au plus 5 » ($X \le 5$).
+- Additionner $P(X \le 5)$ et $P(X \ge 5)$ en attendant 1.
+- Conclure que la remise ne change rien parce que l'espérance est la même : c'est la dispersion qui change.
+- Choisir dans **Comparer les tirages** un nombre de tirages supérieur à la taille de l'urne.
+:::
+
+## Laboratoire
+
+1. **(App)** Avec l'urne 10–10 et 10 tirages avec remise, vérifiez que « moins de 5 » et « au plus 4 » donnent la même probabilité. Faites de même pour « plus de 5 » et « au moins 6 ».
+2. **(Calcul)** À l'aide du @tbl-binom, calculez $P(X \ge 7)$ avec et sans remise.
+3. **(App)** Refaites la question 2 dans l'application, sans remise.
+4. **(Calcul)** Dans une urne de 30 blanches et 70 noires, on tire 20 billes. Calculez l'espérance et la variance du nombre de blanches avec et sans remise.
+5. **(Réflexion)** Pourquoi la variance sans remise est-elle nulle quand $n = N$, quelle que soit la couleur?
+
+::: {.callout-tip collapse="true" title="Réponses du laboratoire"}
+1. Les deux paires donnent des probabilités identiques (`r nb(P(pa, k10 <= 4))` et `r nb(P(pa, k10 >= 6))`), car $X$ ne prend que des valeurs entières.
+2. Avec remise : `r nb(pa[8])` + `r nb(pa[9])` + `r nb(pa[10])` + `r nb(pa[11])` = `r nb(P(pa, k10 >= 7))`. Sans remise : `r nb(P(ps, k10 >= 7))`.
+3. L'application affiche `r nb(P(ps, k10 >= 7))`.
+4. $p = 0{,}3$, $E(X) = 20 \times 0{,}3 = 6$ dans les deux cas. Avec remise, $\operatorname{Var}(X) = 20 \times 0{,}3 \times 0{,}7 = 4{,}2$. Sans remise, $4{,}2 \times 80/99 \approx 3{,}394$.
+5. Tirer toutes les billes sans remise donne toujours le contenu complet de l'urne : le nombre de billes de chaque couleur est connu d'avance, il n'y a plus de hasard.
+:::
+
+::: {.callout-important title="À retenir"}
+- Une probabilité cumulée est une somme de probabilités ponctuelles; les barres orange du graphique sont les termes de cette somme.
+- « Au plus » et « au moins » incluent le seuil; « moins de » et « plus de » l'excluent.
+- $P(X \le x) + P(X > x) = 1$; en revanche $P(X \le x) + P(X \ge x) = 1 + P(X = x)$.
+- Avec et sans remise, $E(X) = np$; sans remise, la variance est multipliée par $(N - n)/(N - 1)$.
+:::
+
+## Quiz
+
+1. « Au moins 3 » s'écrit :
+   a) $X > 3$; b) $X \ge 3$; c) $X \le 3$.
+2. Avec 10 tirages, $P(X \le 4) + P(X \ge 5)$ vaut :
+   a) 1; b) $1 + P(X = 5)$; c) cela dépend de la remise.
+3. Sans remise, la variance du nombre de billes d'une couleur est :
+   a) plus grande qu'avec remise; b) plus petite ou égale; c) toujours nulle.
+4. Avec une urne d'un million de billes et 10 tirages, les lois binomiale et hypergéométrique sont :
+   a) très différentes; b) presque identiques.
+
+::: {.callout-tip collapse="true" title="Réponses du quiz"}
+1. **b.**
+2. **a.** Les deux événements sont complémentaires, avec ou sans remise.
+3. **b.** Égale seulement pour $n = 1$, ou si la couleur est absente ou constitue toute l'urne.
+4. **b.** Le facteur $(N - n)/(N - 1)$ est presque égal à 1.
+:::

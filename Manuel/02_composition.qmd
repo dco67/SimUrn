@@ -1,0 +1,178 @@
+---
+title: "La composition exacte"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+comp3 <- expand.grid(Blanches = 0:3, Noires = 0:3, Bleues = 0:3)
+comp3 <- comp3[rowSums(comp3) == 3, ]
+comp3$avec <- apply(comp3[, 1:3], 1, function(x) exacte(nouvelle_urne(c(4, 3, 3), x, "avec")))
+comp3$sans <- apply(comp3[, 1:3], 1, function(x) exacte(nouvelle_urne(c(4, 3, 3), x, "sans")))
+p_marg_blanche <- marginale(c(4, 3, 3), 1, 3, "sans")[2]
+```
+
+::: {.callout-tip title="Objectifs d'apprentissage"}
+À la fin de ce chapitre, vous serez capable :
+
+- de choisir la loi qui convient selon le nombre de couleurs et la règle de tirage;
+- de calculer à la main la probabilité d'une composition, avec et sans remise;
+- d'expliquer le rôle du nombre d'ordres dans la loi multinomiale;
+- de distinguer la probabilité **conjointe** d'une composition et la distribution **marginale** d'une seule couleur.
+:::
+
+::: {.callout-important title="Idée centrale"}
+La probabilité d'une composition se construit de deux façons équivalentes. On peut **compter les ordres** : avec remise, chaque séquence de la composition a la même probabilité, et il y en a $n!/\prod_i x_i!$. On peut aussi **compter les sous-ensembles** : sans remise, on choisit $x_i$ billes parmi les $M_i$ de chaque couleur, sur toutes les façons de choisir $n$ billes parmi $N$.
+:::
+
+## Quatre lois pour une même question
+
+La question est toujours la même : *en $n$ tirages, quelle est la probabilité d'obtenir exactement $x_1$ billes de la couleur 1, $x_2$ de la couleur 2, etc.?* La loi dépend de deux choses : la règle de tirage et le nombre de couleurs présentes (@tbl-lois).
+
+| | Deux couleurs présentes | Trois couleurs ou plus |
+|:--|:--|:--|
+| **Avec remise** | binomiale | multinomiale |
+| **Sans remise** | hypergéométrique | hypergéométrique multivariée |
+
+: Les quatre lois de l'urne [@johnson2005; @johnson1997] {#tbl-lois}
+
+### Avec remise : compter les ordres
+
+Avec remise, chaque tirage donne la couleur $i$ avec la probabilité $p_i = M_i/N$, indépendamment des autres. Une séquence précise qui contient $x_1$ billes de la couleur 1, $x_2$ de la couleur 2, etc. a donc la probabilité $\prod_i p_i^{x_i}$, quel que soit l'ordre. Il reste à compter les séquences possibles : c'est le **coefficient multinomial** $n!/\prod_i x_i!$. D'où la loi **multinomiale** :
+
+$$
+P(X_1 = x_1, \ldots, X_k = x_k) = \frac{n!}{\prod_i x_i!}\,\prod_i p_i^{x_i}.
+$$
+
+Avec deux couleurs, $x_2 = n - x_1$ et $p_2 = 1 - p_1$ : c'est la loi **binomiale**, $P(X = x) = \binom{n}{x} p^x (1-p)^{n-x}$.
+
+**Exemple (deux couleurs équilibrées, avec remise).** Avec $n = 10$, $p = 10/20 = 0{,}5$ et $x = 5$ :
+
+$$
+P(X = 5) = \binom{10}{5}\,0{,}5^5\,0{,}5^5 = \frac{252}{1\,024} = `r nbm(exacte(eq_avec))`.
+$$
+
+### Sans remise : compter les sous-ensembles
+
+Sans remise, l'ordre n'a pas d'importance pour la composition finale : tirer $n$ billes une à une revient à en prendre $n$ d'un coup. Les $\binom{N}{n}$ sous-ensembles de $n$ billes sont également probables. Parmi eux, ceux qui donnent la composition visée s'obtiennent en choisissant $x_i$ billes parmi les $M_i$ de chaque couleur. D'où la loi **hypergéométrique multivariée** :
+
+$$
+P(X_1 = x_1, \ldots, X_k = x_k) = \frac{\prod_i \binom{M_i}{x_i}}{\binom{N}{n}}.
+$$
+
+**Exemple (deux couleurs équilibrées, sans remise).**
+
+$$
+P(X = 5) = \frac{\binom{10}{5}\binom{10}{5}}{\binom{20}{10}} = \frac{252 \times 252}{184\,756} = \frac{63\,504}{184\,756} = `r nbm(exacte(eq_sans))`.
+$$
+
+La composition équilibrée est plus probable sans remise (`r nb(exacte(eq_sans))`) qu'avec remise (`r nb(exacte(eq_avec))`). Sans remise, chaque blanche tirée rend la suivante un peu moins probable : l'urne « corrige » d'elle-même les écarts, et les résultats déséquilibrés deviennent plus rares. Le chapitre 3 retrouve ce phénomène dans la variance.
+
+## Le sous-onglet Composition exacte
+
+::: {.callout-note title="🖥️ Dans l'application"}
+Onglet **Calculs** › sous-onglet **Composition exacte**. On y trouve, de haut en bas :
+
+- la **loi** utilisée;
+- la **formule** avec les effectifs, les cibles et le nombre de tirages substitués, et le résultat en rouge;
+- une phrase qui précise ce que désigne $X$, ou l'ordre des facteurs;
+- le **tableau** des couleurs, avec leur effectif, leur cible et leur proportion dans l'urne;
+- le **graphique** de la distribution marginale de la première couleur présente.
+:::
+
+@fig-app-avec montre l'écran pour la situation « Deux couleurs équilibrées » avec remise; @fig-app-sans montre la formule sans remise.
+
+![Composition exacte : deux couleurs équilibrées, avec remise](images/app-composition-avec.png){#fig-app-avec width="100%"}
+
+![La formule sans remise pour la même urne](images/app-composition-sans.png){#fig-app-sans width="85%"}
+
+Avec deux couleurs, $X$ désigne le nombre de billes de la **première couleur présente** dans le tableau (ici, les blanches). La cible de l'autre couleur est fixée par le total : $x_2 = n - x_1$. Avec trois couleurs ou plus, les facteurs de la formule suivent l'ordre des couleurs présentes dans le tableau.
+
+### Le graphique : une distribution marginale
+
+Le graphique montre la probabilité de chaque nombre possible de billes de la première couleur présente, sans rien imposer aux autres couleurs. Le point rouge marque la cible de cette couleur.
+
+- Avec **deux couleurs**, fixer le nombre de blanches fixe aussi celui des noires : le point rouge correspond exactement à la composition demandée, et sa hauteur est la probabilité affichée en rouge.
+- Avec **trois couleurs ou plus**, ce n'est plus le cas. Le graphique est **marginal** : il ne fixe pas séparément les autres couleurs. Sa hauteur au point rouge est en général plus grande que la probabilité de la composition complète.
+
+**Exemple (trois couleurs, sans remise).** La composition « 1 blanche, 1 noire, 1 bleue » a la probabilité
+
+$$
+\frac{\binom{4}{1}\binom{3}{1}\binom{3}{1}}{\binom{10}{3}} = \frac{4 \times 3 \times 3}{120} = \frac{36}{120} = `r nbm(exacte(trois_sans))`.
+$$
+
+Le point rouge du graphique, lui, vaut $P(\text{1 blanche}) = \binom{4}{1}\binom{6}{2}/\binom{10}{3} = 60/120 = `r nbm(p_marg_blanche)`$ (@fig-app-trois). La différence vient des compositions « 1 blanche, 2 noires » et « 1 blanche, 2 bleues », qui comptent aussi une seule blanche.
+
+![Trois couleurs, sans remise : le point rouge est marginal, la probabilité en rouge est conjointe](images/app-composition-trois.png){#fig-app-trois width="100%"}
+
+@tbl-toutes donne la probabilité de **toutes** les compositions possibles de 3 tirages dans cette urne. La composition visée est l'une d'elles; les dix probabilités totalisent 1 dans chaque colonne.
+
+```{r}
+#| label: tbl-toutes
+#| tbl-cap: "Toutes les compositions possibles de 3 tirages dans l'urne de 4 blanches, 3 noires et 3 bleues. En gras : la composition visée par les cibles 1, 1, 1."
+t <- comp3
+t$Avec <- fmt_v(t$avec); t$Sans <- fmt_v(t$sans)
+cible <- t$Blanches == 1 & t$Noires == 1 & t$Bleues == 1
+t$Avec[cible] <- paste0("**", t$Avec[cible], "**"); t$Sans[cible] <- paste0("**", t$Sans[cible], "**")
+t <- t[order(-t$Blanches, -t$Noires), ]
+knitr::kable(data.frame(Blanches = t$Blanches, Noires = t$Noires, Bleues = t$Bleues,
+                        `Avec remise` = t$Avec, `Sans remise` = t$Sans, check.names = FALSE),
+             align = "cccrr", row.names = FALSE)
+```
+
+En additionnant les lignes qui comptent une blanche, on retrouve la hauteur du point rouge : `r nb(sum(comp3$sans[comp3$Blanches == 1]))` sans remise.
+
+## Compositions impossibles et très petites probabilités
+
+Si la composition est impossible (chapitre 1), l'application affiche $P = 0$ et la raison (@fig-app-absente).
+
+![Une couleur absente avec une cible positive : la composition est impossible](images/app-composition-absente.png){#fig-app-absente width="80%"}
+
+À l'inverse, une probabilité peut être positive, mais trop petite pour être représentée par l'ordinateur : par exemple, 400 blanches en 1 000 tirages avec remise dans une urne de 1 blanche et 99 noires. L'application calcule alors le **logarithme** de la probabilité, affiche « > 0 » en rouge et indique la valeur de $\log p$. Pour les valeurs petites, mais représentables, elle utilise la notation scientifique, par exemple $1{,}00 \times 10^{-6}$.
+
+::: {.callout-warning title="Erreurs fréquentes"}
+- Oublier le nombre d'ordres $n!/\prod_i x_i!$ avec remise : on calcule alors la probabilité **d'une** séquence, pas de la composition.
+- Lire la hauteur du point rouge comme la probabilité de la composition, avec trois couleurs ou plus.
+- Appliquer la loi binomiale sans remise : les tirages ne sont plus indépendants, il faut la loi hypergéométrique.
+:::
+
+## Laboratoire
+
+1. **(Calcul)** Une urne contient 6 blanches et 4 noires. On tire 3 billes avec remise. Calculez la probabilité d'obtenir exactement 2 blanches, puis refaites le calcul sans remise.
+2. **(App)** Vérifiez vos réponses avec l'application (effectifs 6 et 4, cibles 2 et 1).
+3. **(Calcul)** Dans l'urne « Trois couleurs », calculez avec remise la probabilité de 2 blanches et 1 noire. Combien y a-t-il d'ordres?
+4. **(Réflexion)** Pourquoi la probabilité d'une composition ne dépend-elle pas de l'ordre des couleurs dans le tableau, alors que les facteurs de la formule le suivent?
+5. **(App)** Dans l'urne « Trois couleurs » sans remise, changez les cibles en 2, 1, 0. Que vaut la hauteur du point rouge? Pourquoi diffère-t-elle de la probabilité de la composition?
+
+::: {.callout-tip collapse="true" title="Réponses du laboratoire"}
+1. Avec remise : $\binom{3}{2}\,0{,}6^2\,0{,}4 = 3 \times 0{,}36 \times 0{,}4 = 0{,}432$. Sans remise : $\binom{6}{2}\binom{4}{1}/\binom{10}{3} = 15 \times 4/120 = 0{,}5$.
+2. L'application affiche `r nb(exacte(nouvelle_urne(c(6, 4), c(2, 1), "avec")))` et `r nb(exacte(nouvelle_urne(c(6, 4), c(2, 1), "sans")))`.
+3. Il y a $3!/(2!\,1!\,0!) = 3$ ordres (BBN, BNB, NBB). La probabilité vaut $3 \times 0{,}4^2 \times 0{,}3 = 0{,}144$.
+4. La multiplication est commutative : changer l'ordre des facteurs ne change pas le produit. L'ordre des couleurs dans le tableau ne joue que sur la présentation de la formule.
+5. Le point rouge est à $P(\text{2 blanches}) = \binom{4}{2}\binom{6}{1}/\binom{10}{3} = 36/120 = 0{,}3$, alors que la composition « 2 blanches, 1 noire » vaut $\binom{4}{2}\binom{3}{1}/120 = 18/120 = 0{,}15$. Le point rouge compte aussi « 2 blanches, 1 bleue ».
+:::
+
+::: {.callout-important title="À retenir"}
+- Deux couleurs : binomiale (avec remise) ou hypergéométrique (sans remise). Trois couleurs ou plus : multinomiale ou hypergéométrique multivariée.
+- Avec remise, probabilité de la composition = nombre d'ordres × probabilité d'une séquence.
+- Sans remise, probabilité de la composition = sous-ensembles favorables / sous-ensembles possibles.
+- Le graphique du sous-onglet est marginal : avec trois couleurs ou plus, il ne représente pas à lui seul la composition demandée.
+:::
+
+## Quiz
+
+1. Avec remise et trois couleurs présentes, la loi est :
+   a) binomiale; b) multinomiale; c) hypergéométrique multivariée.
+2. Combien d'ordres pour la composition 3 blanches, 2 noires?
+   a) 5; b) 10; c) 120.
+3. Dans l'urne « Deux couleurs équilibrées », la composition 5–5 est :
+   a) plus probable avec remise; b) plus probable sans remise; c) également probable.
+4. Avec trois couleurs, la hauteur du point rouge est :
+   a) la probabilité de la composition; b) la probabilité marginale de la cible de la première couleur; c) toujours égale à 0,5.
+
+::: {.callout-tip collapse="true" title="Réponses du quiz"}
+1. **b.**
+2. **b.** $5!/(3!\,2!) = 10$.
+3. **b.** `r nb(exacte(eq_sans))` contre `r nb(exacte(eq_avec))`.
+4. **b.**
+:::

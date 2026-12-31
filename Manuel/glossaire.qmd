@@ -1,0 +1,92 @@
+---
+title: "Glossaire"
+---
+
+Les termes sont classés par ordre alphabétique. Le chapitre où le terme est présenté figure entre parenthèses.
+
+**A posteriori (probabilité)** (4)
+: Probabilité d'un événement après avoir observé une information, par exemple $P(A \mid B)$, la probabilité du premier tirage sachant le deuxième.
+
+**A priori (probabilité)** (4)
+: Probabilité d'un événement avant toute observation, par exemple $P(A)$, la probabilité du premier tirage.
+
+**Arbre de probabilités** (4)
+: Représentation des tirages successifs par des branches. Chaque branche porte une probabilité conditionnelle; la probabilité d'un chemin est le produit de ses branches.
+
+**Bayes (formule de)** (4)
+: $P(A \mid B) = P(A \text{ puis } B)/P(B)$. Elle permet de remonter du deuxième tirage au premier.
+
+**Binomiale (loi)** (2, 3)
+: Loi du nombre de billes d'une couleur en $n$ tirages **avec remise** : $P(X = x) = \binom{n}{x}p^x(1-p)^{n-x}$.
+
+**Cible** (1)
+: Nombre de billes d'une couleur que l'on veut obtenir. La somme des cibles est le nombre de tirages $n$.
+
+**Coefficient multinomial** (2, 5)
+: Nombre d'ordres possibles pour une composition : $n!/\prod_i x_i!$. Avec deux couleurs, c'est le coefficient binomial $\binom{n}{x}$.
+
+**Complémentaire (événement)** (3)
+: Événement formé de toutes les valeurs qui n'appartiennent pas à l'événement de départ, comme $X \le 4$ et $X \ge 5$. Leurs probabilités totalisent 1.
+
+**Composition** (1, 2)
+: Nombre de billes de chaque couleur obtenues dans un échantillon, sans tenir compte de l'ordre.
+
+**Conjointe (probabilité)** (2, 4)
+: Probabilité que plusieurs conditions soient réalisées ensemble : une composition complète, ou une couleur au premier tirage **et** une couleur au deuxième.
+
+**Conditionnelle (probabilité)** (4, 5)
+: $P(B \mid A)$, probabilité de $B$ sachant que $A$ est réalisé. Dans l'urne, elle se calcule dans l'urne telle qu'elle est après le tirage $A$.
+
+**Effectif** (1)
+: Nombre de billes d'une couleur dans l'urne, noté $M_i$.
+
+**Espérance** (3)
+: Valeur moyenne d'une variable aléatoire. Pour le nombre de billes d'une couleur, $E(X) = np$, avec ou sans remise.
+
+**Facteur de correction pour population finie** (3)
+: Facteur $(N - n)/(N - 1)$ qui multiplie la variance binomiale pour obtenir la variance sans remise.
+
+**Fréquence simulée** (6)
+: Nombre de succès divisé par le nombre de répétitions; estimation de la probabilité exacte.
+
+**Graine** (5, 6)
+: Nombre qui initialise le générateur aléatoire. La même graine, avec les mêmes réglages, reproduit la même séquence ou la même simulation.
+
+**Hypergéométrique (loi)** (2, 3)
+: Loi du nombre de billes d'une couleur en $n$ tirages **sans remise** : $\binom{M}{x}\binom{N-M}{n-x}/\binom{N}{n}$.
+
+**Hypergéométrique multivariée (loi)** (2)
+: Loi de la composition complète sans remise, avec trois couleurs ou plus : $\prod_i \binom{M_i}{x_i}/\binom{N}{n}$.
+
+**Indépendance** (4)
+: Deux tirages sont indépendants si $P(B \mid A) = P(B)$, autrement dit si $P(A \text{ puis } B) = P(A)\,P(B)$. C'est le cas avec remise.
+
+**Intervalle de Wilson** (6)
+: Intervalle de confiance pour une proportion, calculé à partir du nombre de succès et de répétitions. Il garde une borne supérieure positive même sans aucun succès.
+
+**Marge (d'un tableau conjoint)** (4)
+: Somme d'une ligne ou d'une colonne. Les sommes des lignes donnent $P(A)$ au premier tirage, celles des colonnes $P(B)$ au deuxième.
+
+**Marginale (distribution)** (2, 3)
+: Distribution d'une seule couleur, sans rien imposer aux autres.
+
+**Multinomiale (loi)** (2)
+: Loi de la composition complète **avec remise**, avec trois couleurs ou plus : $\frac{n!}{\prod_i x_i!}\prod_i p_i^{x_i}$.
+
+**Probabilités totales (formule des)** (4)
+: $P(B) = \sum_i P(A_i)\,P(B \mid A_i)$ : on additionne tous les chemins qui mènent à $B$. Dans l'application, c'est la somme d'une colonne du tableau conjoint.
+
+**Remise (tirage avec, sans)** (1)
+: Avec remise, la bille tirée est replacée et l'urne ne change pas; sans remise, elle reste hors de l'urne.
+
+**Répétition** (6)
+: Dans la simulation, un échantillon complet de $n$ tirages.
+
+**Séquence** (4, 5)
+: Suite ordonnée des couleurs obtenues, comme « blanche puis noire ». Sa probabilité est le produit des probabilités conditionnelles de chaque tirage.
+
+**Succès** (6)
+: Répétition dont la composition est exactement la composition visée.
+
+**Variance** (3)
+: Mesure de la dispersion d'une variable aléatoire. Avec remise, $np(1-p)$; sans remise, cette valeur multipliée par $(N - n)/(N - 1)$.

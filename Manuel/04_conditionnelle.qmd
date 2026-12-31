@@ -1,0 +1,288 @@
+---
+title: "Deux tirages successifs"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+m3 <- c(4, 3, 3); N3 <- 10; noms3 <- COULEURS[1:3]
+js <- conjoint_deux(m3, "sans"); ja <- conjoint_deux(m3, "avec")
+d_bn <- deux_tirages(m3, "sans", 1, 2)          # blanche puis noire, sans remise
+f <- function(a, b) paste0(fmt_frac(a, b), " = ", fmt(a / b, 4))
+# Tableau 1 de l'application : l'urne avant et après le premier tirage
+tab_avant_apres <- function(m, remise, i) {
+  a <- apres_premier(m, i, remise); N <- sum(m); N2 <- sum(a); k <- length(m)
+  data.frame(Couleur = c(COULEURS[seq_len(k)], "Total"),
+    `Billes au départ` = c(m, N),
+    `P(au 1er tirage)` = c(vapply(seq_len(k), function(r) f(m[r], N), ""), "1"),
+    `Billes après le 1er tirage (A obtenue)` = c(a, N2),
+    `P(au 2e tirage | A)` = c(vapply(seq_len(k), function(r) f(a[r], N2), ""), "1"),
+    check.names = FALSE)
+}
+# Tableau conjoint avec marges
+tab_conjoint <- function(jc, m) {
+  k <- length(m)
+  cel <- matrix(vapply(seq_len(k * k), function(t) { r <- (t - 1) %% k + 1; c <- (t - 1) %/% k + 1; f(jc$num[r, c], jc$den) }, ""), k, k)
+  df <- data.frame(c(COULEURS[seq_len(k)], "Total : P(B au 2e)"),
+    rbind(cel, vapply(seq_len(k), function(c) f(sum(jc$num[, c]), jc$den), "")),
+    c(vapply(seq_len(k), function(r) f(sum(jc$num[r, ]), jc$den), ""), "1"))
+  names(df) <- c("1er ↓ / 2e →", COULEURS[seq_len(k)], "Total : P(A au 1er)")
+  df
+}
+# Tableau de Bayes pour la couleur j au deuxième tirage
+tab_bayes <- function(m, remise, j) {
+  jc <- conjoint_deux(m, remise); k <- length(m); N <- sum(m); tot <- sum(jc$num[, j])
+  cond <- vapply(seq_len(k), function(r) { a <- apres_premier(m, r, remise); f(a[j], sum(a)) }, "")
+  data.frame(`Couleur au 1er (A)` = c(COULEURS[seq_len(k)], "Total"),
+    `P(A)` = c(vapply(seq_len(k), function(r) f(m[r], N), ""), "1"),
+    `P(B | A)` = c(cond, ""),
+    `P(A puis B)` = c(vapply(seq_len(k), function(r) f(jc$num[r, j], jc$den), ""), f(tot, jc$den)),
+    `P(A | B)` = c(vapply(seq_len(k), function(r) f(jc$num[r, j], tot), ""), "1"),
+    check.names = FALSE)
+}
+j2 <- conjoint_deux(c(10, 10), "sans")
+```
+
+::: {.callout-tip title="Objectifs d'apprentissage"}
+À la fin de ce chapitre, vous serez capable :
+
+- de lire et de reconstruire chacun des quatre tableaux du sous-onglet **Probabilité conditionnelle**;
+- de calculer $P(B \mid A)$ et la probabilité d'une séquence $P(A \text{ puis } B) = P(A)\,P(B \mid A)$;
+- d'obtenir $P(B)$ au deuxième tirage par la **formule des probabilités totales**;
+- d'« inverser » le conditionnement avec la **formule de Bayes**, et d'interpréter le résultat;
+- de reconnaître l'indépendance des tirages avec remise.
+:::
+
+::: {.callout-important title="Idée centrale"}
+Sans remise, le premier tirage **modifie l'urne** avant le deuxième. La probabilité du deuxième tirage dépend donc du premier : c'est une probabilité **conditionnelle**. Les quatre tableaux suivent ce raisonnement dans l'ordre : l'urne avant et après, l'arbre des chemins, le tableau de toutes les séquences, puis le chemin inverse, du deuxième tirage vers le premier.
+:::
+
+## La question posée
+
+On tire **deux** billes l'une après l'autre. On note :
+
+- $A$ : la couleur obtenue au **premier** tirage;
+- $B$ : la couleur obtenue au **deuxième** tirage.
+
+On cherche $P(B \mid A)$, la probabilité de $B$ au deuxième tirage **sachant** que le premier a donné $A$. On cherche aussi la probabilité de la séquence ordonnée « $A$ puis $B$ » :
+
+$$
+P(A \text{ puis } B) = P(A) \times P(B \mid A).
+$$
+
+::: {.callout-note title="🖥️ Dans l'application"}
+Onglet **Tirages successifs** › sous-onglet **Probabilité conditionnelle**. Choisissez la **Couleur du premier tirage (A)** et la **Couleur du deuxième tirage (B)**. La case **Afficher les fractions**, cochée par défaut, écrit chaque probabilité sous forme de fraction suivie de sa valeur décimale. Ce sous-onglet porte toujours sur **deux tirages** : les cibles de la barre latérale n'y jouent aucun rôle. Seuls comptent les effectifs et la règle de tirage.
+:::
+
+Tout ce chapitre utilise la situation **Trois couleurs** : 4 blanches, 3 noires et 3 bleues, **sans remise**, avec $A$ = blanche et $B$ = noire. En haut du sous-onglet, l'encadré bleu donne la réponse (@fig-app-resultat) :
+
+$$
+P(A) = \frac{4}{10}, \qquad P(B \mid A) = \frac{3}{9}, \qquad
+P(A \text{ puis } B) = \frac{4}{10}\times\frac{3}{9} = \frac{12}{90} = `r nbm(d_bn$pjoint, 4)`.
+$$
+
+![Le résultat principal : blanche puis noire, sans remise](images/app-cond-resultat.png){#fig-app-resultat width="100%"}
+
+Les quatre blocs numérotés qui suivent expliquent d'où viennent ces nombres.
+
+## Bloc 1 — L'urne avant et après le premier tirage
+
+Le premier tableau décrit l'urne **à deux moments** : avant le premier tirage, puis juste avant le deuxième, une fois la couleur $A$ obtenue (@tbl-avant-apres, @fig-app-table).
+
+```{r}
+#| label: tbl-avant-apres
+#| tbl-cap: "Bloc 1 : 4 blanches, 3 noires, 3 bleues, sans remise, A = blanche"
+knitr::kable(tab_avant_apres(m3, "sans", 1), align = "lcccc")
+```
+
+![Le même tableau dans l'application : ligne de A en bleu, P(B | A) en orange](images/app-cond-table.png){#fig-app-table width="100%"}
+
+Lisez-le **colonne par colonne, de gauche à droite**.
+
+1. **Billes au départ.** C'est le contenu de l'urne : 4 + 3 + 3 = 10 billes.
+2. **P(au 1er tirage).** Chaque bille a la même chance d'être tirée : la probabilité d'une couleur est son nombre de billes divisé par le total. Par exemple, $P(\text{blanche}) = 4/10$. La colonne totalise 1.
+3. **Billes après le 1er tirage (A obtenue).** On suppose que le premier tirage a donné une **blanche** (la ligne bleue). Sans remise, cette bille ne revient pas : les blanches passent de 4 à 3, et le total de 10 à 9. Les autres lignes ne changent pas.
+4. **P(au 2e tirage | A).** On recommence le calcul de la colonne 2 avec la nouvelle urne : chaque effectif est divisé par 9. La case orange est la probabilité cherchée, $P(\text{noire} \mid \text{blanche}) = 3/9$.
+
+Deux remarques aident à bien comprendre ce tableau.
+
+- La probabilité d'une noire **augmente** : elle passe de 3/10 = 0,3 à 3/9 ≈ 0,333. Retirer une blanche laisse proportionnellement plus de billes des autres couleurs.
+- **Avec remise**, la bille blanche est replacée : les colonnes 3 et 4 sont identiques aux colonnes 1 et 2. On a alors $P(B \mid A) = P(B)$, quelle que soit la couleur $A$ : c'est la définition de **l'indépendance** des deux tirages.
+
+Si l'on choisit une autre couleur $A$, c'est cette ligne qui perd une bille. Changer $B$ ne modifie que la case surlignée en orange.
+
+## Bloc 2 — L'arbre des deux tirages
+
+L'arbre représente les mêmes informations sous forme de chemins (@fig-app-arbre). Il se lit de gauche à droite.
+
+- **Premier niveau.** Une branche par couleur possible au premier tirage, avec sa probabilité $P(A)$ entre parenthèses (4/10 = 0,4; 3/10 = 0,3; 3/10 = 0,3). La branche de la couleur $A$ choisie est en rouge.
+- **Deuxième niveau.** L'arbre ne développe que la couleur $A$ choisie (ici, blanche), pour rester lisible. Chaque branche porte une probabilité **conditionnelle** $P(B \mid A)$, calculée dans l'urne après le premier tirage : la dernière colonne du bloc 1.
+- **Colonne de droite.** La probabilité de chaque chemin complet est le **produit** des probabilités de ses deux branches : $0{,}4 \times 0{,}333 = 0{,}133$. Le chemin choisi, $A$ puis $B$, est en orange.
+
+![L'arbre : blanche au premier tirage, puis les trois couleurs possibles au deuxième](images/app-cond-arbre.png){#fig-app-arbre width="100%"}
+
+Les trois chemins qui commencent par une blanche totalisent $0{,}133 + 0{,}133 + 0{,}133 = 0{,}4 = P(\text{blanche au 1er})$ : une fois la blanche obtenue, le deuxième tirage donne forcément l'une des trois couleurs. Pour voir les autres branches, choisissez successivement les autres couleurs comme $A$. Une couleur absente ne peut pas servir de premier tirage : l'arbre l'indique.
+
+## Bloc 3 — Le tableau des probabilités conjointes
+
+Le troisième tableau réunit **toutes** les séquences possibles de deux tirages. Chaque case est la probabilité d'un chemin complet de l'arbre : la couleur de la **ligne** au premier tirage **et** celle de la **colonne** au deuxième (@tbl-conjoint, @fig-app-joint).
+
+```{r}
+#| label: tbl-conjoint
+#| tbl-cap: "Bloc 3 : probabilités conjointes P(ligne au 1er et colonne au 2e), 4 blanches, 3 noires, 3 bleues, sans remise"
+knitr::kable(tab_conjoint(js, m3), align = "lcccc")
+```
+
+![Le tableau conjoint dans l'application : case choisie en orange foncé, colonne B en orange clair, marges en gris](images/app-cond-joint.png){#fig-app-joint width="100%"}
+
+### Comment chaque case est calculée
+
+Une case vaut $P(\text{ligne}) \times P(\text{colonne} \mid \text{ligne})$, soit un produit de deux fractions. Sans remise, tous les produits ont le même dénominateur, $10 \times 9 = 90$ : il y a 90 façons de tirer deux billes distinctes dans l'ordre.
+
+- **Hors de la diagonale** (deux couleurs différentes), le numérateur est le produit des deux effectifs. Par exemple, blanche puis noire : $4 \times 3 = 12$, d'où 12/90.
+- **Sur la diagonale** (deux fois la même couleur), la couleur a perdu une bille au premier tirage. Par exemple, noire puis noire : $3 \times 2 = 6$, d'où 6/90.
+
+Les neuf cases totalisent 90/90 = 1 : à elles toutes, elles couvrent tous les résultats possibles des deux tirages.
+
+### Les marges
+
+Les **marges** (les cases grises) sont les sommes des lignes et des colonnes.
+
+- **La dernière colonne** additionne chaque ligne. Pour la ligne blanche : 12/90 + 12/90 + 12/90 = 36/90 = 0,4. On retrouve $P(\text{blanche au 1er}) = 4/10$ : peu importe ce qui suit, la séquence commence par une blanche.
+- **La dernière ligne** additionne chaque colonne. Pour la colonne noire : 12/90 + 6/90 + 9/90 = 27/90 = 0,3. C'est la **formule des probabilités totales** :
+
+$$
+P(B) = \sum_i P(A_i \text{ puis } B) = \sum_i P(A_i)\,P(B \mid A_i).
+$$
+
+On réunit tous les chemins qui finissent par une noire, quelle que soit la première couleur : c'est la colonne orange clair.
+
+Un résultat surprend souvent : $P(\text{noire au 2e}) = 27/90 = 0{,}3$, exactement la proportion de noires dans l'urne de départ (3/10). La ligne du bas est identique à la colonne de droite. **Avant de connaître le premier tirage**, la deuxième bille a autant de chances que la première d'être n'importe laquelle des 10 billes. Le premier tirage ne change les probabilités du deuxième que **lorsqu'on connaît son résultat**.
+
+### Avec remise : un tableau de produits
+
+Avec remise, chaque case vaut $P(\text{ligne}) \times P(\text{colonne})$, avec le dénominateur $10 \times 10 = 100$ : blanche puis noire vaut $4 \times 3/100 = 12/100$, noire puis noire $3 \times 3/100 = 9/100$ (@tbl-conjoint-avec). Chaque case est le produit de ses deux marges. C'est la signature de **l'indépendance** : $P(A \text{ puis } B) = P(A)\,P(B)$.
+
+```{r}
+#| label: tbl-conjoint-avec
+#| tbl-cap: "Le même tableau avec remise : chaque case est le produit des deux marges"
+knitr::kable(tab_conjoint(ja, m3), align = "lcccc")
+```
+
+## Bloc 4 — Remonter du deuxième tirage au premier (Bayes)
+
+Renversons la question. On ne voit que le **deuxième** tirage : il est noir. Quelle est maintenant la probabilité que le premier ait été blanc? On cherche $P(A \mid B)$, l'inverse de ce que donnaient les blocs 1 et 2. La **formule de Bayes** l'obtient à partir du tableau conjoint :
+
+$$
+P(A \mid B) = \frac{P(A \text{ puis } B)}{P(B)} = \frac{P(A)\,P(B \mid A)}{\sum_i P(A_i)\,P(B \mid A_i)}.
+$$
+
+Pour blanche et noire : $P(\text{blanche au 1er} \mid \text{noire au 2e}) = (12/90)/(27/90) = 12/27 ≈ `r nbm(12/27, 4)`$ (@fig-app-bayes).
+
+![Le bloc 4 dans l'application : le chemin choisi est surligné](images/app-cond-bayes.png){#fig-app-bayes width="100%"}
+
+Le tableau du bloc 4 présente le raisonnement pour **toutes** les couleurs possibles du premier tirage (@tbl-bayes). Chaque ligne est un chemin qui se termine par $B$ = noire.
+
+```{r}
+#| label: tbl-bayes
+#| tbl-cap: "Bloc 4 : B = noire au deuxième tirage, sans remise"
+knitr::kable(tab_bayes(m3, "sans", 2), align = "lcccc")
+```
+
+Lisez-le à nouveau de gauche à droite.
+
+1. **P(A)** : la probabilité de chaque couleur au premier tirage, *avant* de savoir quoi que ce soit du deuxième. On parle de probabilité **a priori**.
+2. **P(B | A)** : la probabilité d'une noire au deuxième tirage, pour chaque premier tirage possible (la dernière colonne du bloc 1, refaite pour chaque $A$).
+3. **P(A puis B)** = colonne 1 × colonne 2. C'est la colonne noire du tableau conjoint; son total, 27/90, est $P(B)$.
+4. **P(A | B)** : chaque case de la colonne 3 divisée par ce total. C'est la probabilité de chaque premier tirage *une fois qu'on sait* que le deuxième est noir : la probabilité **a posteriori**. La colonne totalise 1.
+
+Comparez les colonnes 1 et 4.
+
+| Premier tirage | Avant de connaître B | Après avoir vu B = noire | Sens du changement |
+|:--|:-:|:-:|:-:|
+| Blanche | 0,4 | 12/27 ≈ 0,444 | ↑ |
+| Noire | 0,3 | 6/27 ≈ 0,222 | ↓ |
+| Bleue | 0,3 | 9/27 ≈ 0,333 | ↑ |
+
+: A priori et a posteriori, sans remise {#tbl-prior-post}
+
+Savoir que la deuxième bille est noire rend **moins** probable un premier tirage noir : il aurait retiré une noire de l'urne, et rendu la deuxième noire moins probable. Les autres couleurs deviennent un peu plus probables.
+
+**Avec remise**, les colonnes 1 et 4 sont **identiques** (@fig-app-bayes-avec) : les tirages sont indépendants, et observer le deuxième n'apprend rien sur le premier.
+
+![Avec remise : a priori et a posteriori sont identiques](images/app-cond-bayes-avec.png){#fig-app-bayes-avec width="100%"}
+
+## Le cas classique de deux couleurs
+
+Avec l'urne « Deux couleurs équilibrées » (10 blanches, 10 noires) sans remise, le dénominateur commun est $20 \times 19 = 380$ (@tbl-deux-couleurs).
+
+```{r}
+#| label: tbl-deux-couleurs
+#| tbl-cap: "Tableau conjoint, 10 blanches et 10 noires, sans remise"
+knitr::kable(tab_conjoint(j2, c(10, 10)), align = "lccc")
+```
+
+- $P(\text{blanche au 2e} \mid \text{blanche au 1er}) = 9/19$ ≈ `r nb(9/19, 4)` : il reste 9 blanches sur 19 billes. Avec remise, ce serait 10/20 = 0,5.
+- $P(\text{blanche au 2e}) = 90/380 + 100/380 = 190/380 = 0{,}5$ (somme de la colonne blanche).
+- $P(\text{blanche au 1er} \mid \text{blanche au 2e}) = (90/380)/(190/380) = 9/19$ : la même valeur, par symétrie de l'urne.
+
+## Cas particuliers
+
+- **Couleur $A$ absente.** $P(A) = 0$ : l'événement conditionnant est impossible, et $P(B \mid A)$ n'est pas définie. L'application l'indique, et la séquence a une probabilité nulle.
+- **Couleur $B$ impossible au deuxième tirage.** Par exemple, une couleur absente : $P(B) = 0$, et la probabilité inverse du bloc 4 n'est pas définie.
+- **Urne d'une seule bille, sans remise.** Deux tirages sont impossibles : l'application le signale.
+- **Une seule bille de la couleur $A$, sans remise.** Si $A = B$, la case diagonale vaut 0 : après avoir tiré l'unique bille de cette couleur, on ne peut plus en tirer une deuxième.
+
+::: {.callout-warning title="Erreurs fréquentes"}
+- Confondre $P(B \mid A)$ et $P(A \mid B)$ : la première se lit dans le bloc 1, la seconde dans le bloc 4.
+- Confondre $P(B \mid A)$ et $P(A \text{ puis } B)$ : la seconde multiplie la première par $P(A)$.
+- Croire que $P(B \text{ au 2e})$ change sans remise : sans information sur le premier tirage, elle reste égale à la proportion initiale.
+- Oublier, sur la diagonale du tableau conjoint, que la couleur a perdu une bille.
+:::
+
+## Laboratoire
+
+1. **(Calcul)** Dans l'urne « Deux couleurs équilibrées », on tire deux billes sans remise. Quelle est la probabilité d'obtenir une blanche et une noire, dans n'importe quel ordre? Et celle de blanche **puis** noire?
+2. **(Calcul)** Même urne, sans remise : une première blanche a été tirée. Quelle est la probabilité que la deuxième soit blanche? Comparez avec remise.
+3. **(Calcul)** Même urne, sans remise : quelle est la probabilité que la deuxième bille soit noire? Sachant que la deuxième est noire, quelle est la probabilité que la première soit blanche?
+4. **(App)** Dans l'urne « Trois couleurs » sans remise, choisissez $A$ = noire et $B$ = noire. Vérifiez dans le bloc 1 que la probabilité d'une deuxième noire est 2/9, puis retrouvez la case 6/90 du tableau conjoint.
+5. **(App)** Passez l'urne « Trois couleurs » à 1 blanche, 3 noires et 3 bleues, sans remise. Que vaut la case « blanche puis blanche »? Pourquoi?
+6. **(Réflexion)** Dans le bloc 4, pourquoi la colonne $P(A \mid B)$ totalise-t-elle toujours 1?
+
+::: {.callout-tip collapse="true" title="Réponses du laboratoire"}
+1. Blanche puis noire : $(10/20)(10/19) = 100/380 = 5/19 ≈ 0{,}263$. Noire puis blanche a la même probabilité. Dans n'importe quel ordre : $200/380 = 10/19 ≈ 0{,}526$.
+2. Sans remise : $9/19 ≈ 0{,}474$. Avec remise : $10/20 = 0{,}5$.
+3. $P(\text{noire au 2e}) = 100/380 + 90/380 = 190/380 = 0{,}5$. Puis $P(\text{blanche au 1er} \mid \text{noire au 2e}) = (100/380)/(190/380) = 10/19 ≈ 0{,}526$.
+4. Après une noire, il reste 2 noires sur 9 billes : $P = 2/9$. La séquence noire puis noire vaut $(3/10)(2/9) = 6/90$.
+5. Elle vaut 0 : la seule blanche est sortie au premier tirage, il n'en reste aucune.
+6. Parce que, une fois $B$ observé, le premier tirage a forcément donné l'une des couleurs. Les probabilités a posteriori se répartissent sur toutes les couleurs possibles, comme les probabilités a priori.
+:::
+
+::: {.callout-important title="À retenir"}
+- $P(A \text{ puis } B) = P(A)\,P(B \mid A)$ : on multiplie le long d'un chemin de l'arbre.
+- Sans remise, $P(B \mid A)$ se calcule dans l'urne **après** le retrait de la bille $A$.
+- La somme d'une colonne du tableau conjoint donne $P(B)$ au deuxième tirage (probabilités totales); la somme d'une ligne donne $P(A)$ au premier.
+- Bayes : $P(A \mid B) = P(A \text{ puis } B)/P(B)$. Comparer a priori et a posteriori montre ce que l'observation de $B$ apprend sur $A$.
+- Avec remise, $P(B \mid A) = P(B)$ et a priori = a posteriori : les tirages sont indépendants.
+:::
+
+## Quiz
+
+1. Dans l'urne « Trois couleurs » sans remise, $P(\text{bleue au 2e} \mid \text{bleue au 1er})$ vaut :
+   a) 3/10; b) 2/9; c) 3/9.
+2. Dans le tableau conjoint, la somme de la colonne noire donne :
+   a) $P(\text{noire au 1er})$; b) $P(\text{noire au 2e})$; c) $P(\text{noire au 2e} \mid \text{noire au 1er})$.
+3. Sans remise et sans rien savoir du premier tirage, $P(\text{noire au 2e})$ :
+   a) est plus petite que 3/10; b) vaut 3/10; c) est plus grande que 3/10.
+4. Avec remise, la colonne a posteriori du bloc 4 est :
+   a) identique à la colonne a priori; b) toujours égale à 1/3; c) non définie.
+5. Laquelle de ces probabilités se lit directement dans le bloc 1?
+   a) $P(A \mid B)$; b) $P(B \mid A)$; c) $P(B)$.
+
+::: {.callout-tip collapse="true" title="Réponses du quiz"}
+1. **b.**
+2. **b.** C'est la formule des probabilités totales.
+3. **b.** 27/90 = 0,3.
+4. **a.** Les tirages sont indépendants.
+5. **b.**
+:::

@@ -1,0 +1,192 @@
+---
+title: "Les tirages pas à pas"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+t_sans <- preparer_parcours(eq_sans, GRAINE)
+t_avec <- preparer_parcours(eq_avec, GRAINE)
+h_sans <- historique_parcours(eq_sans, t_sans, 10)
+h_avec <- historique_parcours(eq_avec, t_avec, 10)
+st3 <- etat_parcours(eq_sans, t_sans, 3)
+st10 <- etat_parcours(eq_sans, t_sans, 10); st10a <- etat_parcours(eq_avec, t_avec, 10)
+seq_txt <- function(t) paste(substr(COULEURS[t], 1, 1), collapse = "")
+p_seq_s <- exp(tail(h_sans$log_seq, 1)); p_seq_a <- exp(tail(h_avec$log_seq, 1))
+ord_s <- exp(log_nb_ordres(st10$tirees)); ord_a <- exp(log_nb_ordres(st10a$tirees))
+# Tableau « Avant le tirage k » de l'application
+tab_avant <- function(v, tirages, r) {
+  st <- etat_parcours(v, tirages, r); tot <- sum(st$restants); k <- length(v$m)
+  data.frame(Couleur = c(COULEURS[seq_len(k)], "Total"),
+    `Billes dans l’urne` = c(st$restants, tot),
+    `P(prochain tirage)` = c(vapply(seq_len(k), function(i) paste0(fmt_frac(st$restants[i], tot), " = ", fmt(st$restants[i] / tot)), ""), "1"),
+    `Déjà tirées` = c(st$tirees, r), Cible = c(v$x, v$n), check.names = FALSE)
+}
+```
+
+::: {.callout-tip title="Objectifs d'apprentissage"}
+À la fin de ce chapitre, vous serez capable :
+
+- de suivre l'évolution de l'urne et des probabilités d'un tirage à l'autre, avec et sans remise;
+- de lire le tableau « Avant le tirage $k$ » et l'historique des tirages;
+- de calculer la probabilité d'une séquence comme un produit de probabilités conditionnelles;
+- d'expliquer pourquoi la probabilité d'une composition est le nombre d'ordres multiplié par la probabilité d'une séquence.
+:::
+
+::: {.callout-important title="Idée centrale"}
+Une expérience de $n$ tirages est une **suite** de tirages, chacun fait dans l'urne telle qu'elle est à ce moment. La probabilité d'une séquence précise est le **produit** des probabilités de chaque tirage, calculées juste avant celui-ci. Toutes les séquences d'une même composition ont la même probabilité, et l'on passe de la séquence à la composition en comptant les ordres.
+:::
+
+## Lancer une expérience
+
+::: {.callout-note title="🖥️ Dans l'application"}
+Onglet **Tirages successifs** › sous-onglet **Tirages pas à pas**. Quatre contrôles sont proposés :
+
+- **Graine de l'expérience** (42 par défaut);
+- **Commencer** prépare une nouvelle expérience;
+- **Tirage suivant** révèle un tirage;
+- **Tout révéler** révèle tous les tirages restants.
+
+L'expérience compte autant de tirages que la somme des cibles, jusqu'à 100. Au-delà, ou si la graine n'est pas valide, un message rouge explique la correction à faire.
+:::
+
+Au clic sur **Commencer**, l'application tire **toute la séquence** à l'aide de la graine, puis la révèle un tirage à la fois. La même graine, avec la même urne et la même règle, donne donc toujours la même séquence. Si vous changez l'urne, les cibles, la règle ou la graine, un avertissement jaune demande de cliquer de nouveau sur **Commencer** : l'ancienne expérience ne correspond plus aux réglages.
+
+Les cibles fixent seulement la **longueur** de l'expérience. Elles n'imposent pas les couleurs tirées : à la fin, l'application indique si la composition visée a été atteinte.
+
+Ce chapitre suit l'expérience de la situation « Deux couleurs équilibrées » (10 blanches, 10 noires, 10 tirages) avec la graine 42. **Sans remise**, la séquence obtenue est `r seq_txt(t_sans)` (B = blanche, N = noire).
+
+## L'écran avant le premier tirage
+
+@fig-app-debut montre l'écran juste après **Commencer**. À gauche, un diagramme en barres donne le nombre de billes de chaque couleur dans l'urne. Son échelle verticale est fixée d'après la composition initiale, pour que les barres restent comparables d'un tirage à l'autre. À droite, le tableau « Avant le tirage 1 » décrit l'urne et les probabilités du prochain tirage.
+
+![L'écran après « Commencer » : l'urne avant le premier tirage](images/app-pas-debut.png){#fig-app-debut width="100%"}
+
+## Le tableau « Avant le tirage $k$ »
+
+Après trois tirages (blanche, blanche, noire), l'écran ressemble à @fig-app-pas3 et le tableau vaut @tbl-avant4.
+
+```{r}
+#| label: tbl-avant4
+#| tbl-cap: "Le tableau « Avant le tirage 4 », sans remise, graine 42"
+knitr::kable(tab_avant(eq_sans, t_sans, 3), align = "lcccc")
+```
+
+![Après trois tirages sans remise : l'urne et le tableau « Avant le tirage 4 »](images/app-pas-3.png){#fig-app-pas3 width="100%"}
+
+Le tableau décrit toujours l'urne **avant le prochain tirage**. Ses colonnes se lisent ainsi.
+
+- **Billes dans l'urne** : le contenu actuel. Sans remise, chaque bille tirée a quitté l'urne : 2 blanches et 1 noire sont sorties, il reste 8 blanches et 9 noires, soit 17 billes.
+- **P(prochain tirage)** : le nombre de billes de chaque couleur divisé par le total actuel. Le prochain tirage donnera une blanche avec la probabilité 8/17 ≈ `r nb(8/17, 4)`. Cette colonne totalise 1.
+- **Déjà tirées** : les couleurs obtenues jusqu'ici. Elle totalise le nombre de tirages révélés.
+- **Cible** : la composition visée. Comparer les deux dernières colonnes montre où l'on en est. Il faudrait encore 3 blanches et 4 noires en 7 tirages pour atteindre 5–5.
+
+La ligne verte est la couleur obtenue au **dernier** tirage (ici, noire). Sans remise, c'est la ligne qui vient de perdre une bille. On voit ainsi comment chaque tirage **conditionne** le suivant : c'est le bloc 1 du chapitre 4, répété à chaque étape.
+
+Avec remise, la bille tirée est replacée : la colonne « Billes dans l'urne » et les probabilités restent à 10/20 = 0,5 pendant toute l'expérience (@fig-app-avec3). Seule la colonne « Déjà tirées » change.
+
+![Avec remise, après trois tirages : l'urne et les probabilités n'ont pas changé](images/app-pas-avec-3.png){#fig-app-avec3 width="100%"}
+
+## L'historique des tirages
+
+Sous le tableau, l'historique résume l'expérience ligne par ligne (@tbl-historique).
+
+```{r}
+#| label: tbl-historique
+#| tbl-cap: "L'historique complet, sans remise, graine 42"
+knitr::kable(tableau_historique(eq_sans, t_sans, 10), align = "clccc")
+```
+
+- **Billes / total avant** : le nombre de billes de la couleur obtenue, sur le total, **juste avant** ce tirage. Au tirage 2, on a obtenu une blanche alors qu'il restait 9 blanches sur 19 billes.
+- **P(avant le tirage)** : la fraction précédente, en décimal. C'est la probabilité conditionnelle de la couleur obtenue, sachant tous les tirages précédents.
+- **P(séquence jusqu'ici)** : le produit des probabilités de la colonne précédente, depuis le premier tirage. Par exemple, après deux tirages : $0{,}5 \times 0{,}473684 = 0{,}236842$.
+
+La dernière ligne donne la probabilité de toute la séquence révélée, dans cet ordre précis :
+
+$$
+P(\text{`r seq_txt(t_sans)`}) = \frac{10}{20}\times\frac{9}{19}\times\frac{10}{18}\times\cdots\times\frac{4}{11} = `r nbm(p_seq_s)`.
+$$
+
+Avec remise, chaque ligne vaut 10/20 = 0,5 et la séquence de 10 tirages a la probabilité $0{,}5^{10}$ = `r nb(0.5^10)`.
+
+## De la séquence à la composition
+
+Au-dessus de l'historique, le bloc **Probabilité de la séquence révélée** fait le lien avec le chapitre 2 (@fig-app-fin).
+
+![Fin de l'expérience sans remise : séquence, composition et historique](images/app-pas-fin.png){#fig-app-fin width="100%"}
+
+La séquence de la graine 42 contient `r texte_composition(st10$tirees)`. Cette **composition** peut être obtenue dans
+
+$$
+\frac{10!}{7!\,3!} = `r nbm(ord_s)`
+$$
+
+ordres différents : il suffit de choisir les 3 positions des noires parmi les 10 tirages. Or ces `r nb(ord_s)` séquences ont **toutes la même probabilité**. Sans remise, chacune est un produit de 10 fractions :
+
+- les **dénominateurs** sont toujours $20 \times 19 \times \cdots \times 11$, puisque le total diminue de 1 à chaque tirage, quelle que soit la couleur;
+- les **numérateurs** sont toujours $10 \times 9 \times \cdots \times 4$ pour les sept blanches et $10 \times 9 \times 8$ pour les trois noires, seulement dans un autre ordre.
+
+La probabilité d'obtenir 7 blanches et 3 noires dans **n'importe quel ordre** est donc
+
+$$
+`r nbm(ord_s)` \times `r nbm(p_seq_s)` = `r nbm(ord_s * p_seq_s)`,
+$$
+
+exactement la probabilité hypergéométrique $\binom{10}{7}\binom{10}{3}/\binom{20}{10}$. Avec remise, la séquence de la graine 42 contient `r texte_composition(st10a$tirees)` : $`r nbm(ord_a)` \times `r nbm(p_seq_a)` = `r nbm(ord_a * p_seq_a)`$, la probabilité binomiale $\binom{10}{8}\,0{,}5^{10}$.
+
+::: {.callout-important title="La règle générale"}
+$$
+P(\text{composition}) = \underbrace{\frac{n!}{\prod_i x_i!}}_{\text{nombre d'ordres}} \times P(\text{une séquence de cette composition}).
+$$
+Elle vaut avec et sans remise. Elle explique pourquoi la probabilité d'une séquence précise est toujours beaucoup plus petite que celle de sa composition.
+:::
+
+À la fin de l'expérience, un encadré indique si la composition cible est atteinte : en vert si oui, en jaune sinon. Il rappelle aussi la probabilité qu'on avait, avant de commencer, de l'atteindre. Ici, 5 blanches et 5 noires sans remise : `r nb(exacte(eq_sans))`. La graine 42 a donné 7–3 : un résultat moins probable que 5–5, mais tout à fait possible.
+
+::: {.callout-warning title="Erreurs fréquentes"}
+- Lire « P(prochain tirage) » comme la probabilité du tirage qui vient d'avoir lieu : la colonne décrit l'urne **avant** le prochain tirage.
+- Comparer la probabilité d'une séquence à celle d'une composition sans compter les ordres.
+- Oublier de cliquer sur **Commencer** après avoir changé un réglage.
+- Croire que la cible oriente les tirages : elle sert seulement à vérifier le résultat à la fin.
+:::
+
+## Laboratoire
+
+1. **(App)** Avec la situation « Deux couleurs équilibrées » sans remise et la graine 42, révélez deux tirages. Multipliez les deux probabilités de l'historique et comparez au résultat affiché.
+2. **(Calcul)** Calculez la probabilité de la séquence blanche, noire, blanche dans cette urne, sans remise, puis celle de noire, blanche, blanche. Que constatez-vous?
+3. **(Calcul)** Déduisez de la question 2 la probabilité d'obtenir 2 blanches et 1 noire en 3 tirages sans remise. Vérifiez avec la loi hypergéométrique.
+4. **(App)** Recommencez l'expérience avec la graine 7, puis 2026. Les compositions obtenues sont-elles les mêmes? La probabilité de la composition cible change-t-elle?
+5. **(Réflexion)** Sans remise, pourquoi le dernier tirage d'une expérience de $n = N$ tirages est-il toujours certain?
+
+::: {.callout-tip collapse="true" title="Réponses du laboratoire"}
+1. Pour la graine 42 : $0{,}5 \times 0{,}473684 = 0{,}236842$, la valeur de la deuxième ligne.
+2. BNB : $(10/20)(10/19)(9/18) = 900/6\,840 ≈ 0{,}1316$. NBB : $(10/20)(10/19)(9/18)$, le même produit dans un autre ordre, donc la même probabilité. Seul l'ordre des numérateurs change.
+3. Il y a 3 ordres (BBN, BNB, NBB) : $3 \times 900/6\,840 = 2\,700/6\,840 ≈ 0{,}3947$. La loi hypergéométrique donne $\binom{10}{2}\binom{10}{1}/\binom{20}{3} = 450/1\,140 ≈ 0{,}3947$.
+4. Non, les séquences et les compositions changent avec la graine. La probabilité de la composition cible, calculée avant de commencer, ne change pas : elle ne dépend que de l'urne, des cibles et de la règle.
+5. Il ne reste qu'une bille dans l'urne : sa probabilité est 1/1.
+:::
+
+::: {.callout-important title="À retenir"}
+- Le tableau « Avant le tirage $k$ » décrit l'urne et les probabilités du **prochain** tirage; sans remise, il change à chaque tirage, avec remise jamais.
+- L'historique donne, pour chaque tirage, la probabilité conditionnelle de la couleur obtenue, et leur produit cumulé.
+- $P(\text{séquence})$ = produit des probabilités conditionnelles; $P(\text{composition})$ = nombre d'ordres × $P(\text{séquence})$.
+- La graine fixe toute la séquence au lancement; l'expérience doit être relancée après tout changement de réglage.
+:::
+
+## Quiz
+
+1. Sans remise, après avoir tiré 2 blanches et 1 noire dans l'urne 10–10, la probabilité d'une blanche au prochain tirage est :
+   a) 10/20; b) 8/17; c) 9/17.
+2. Avec remise, la colonne « P(prochain tirage) » :
+   a) change à chaque tirage; b) ne change jamais; c) n'est pas affichée.
+3. La dernière colonne de l'historique est :
+   a) la probabilité de la composition; b) le produit des probabilités depuis le premier tirage; c) la probabilité du prochain tirage.
+4. Combien d'ordres pour 7 blanches et 3 noires en 10 tirages?
+   a) 21; b) 120; c) 1 024.
+
+::: {.callout-tip collapse="true" title="Réponses du quiz"}
+1. **b.**
+2. **b.**
+3. **b.**
+4. **b.** $\binom{10}{3} = 120$.
+:::
